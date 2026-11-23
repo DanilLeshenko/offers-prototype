@@ -1,0 +1,881 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Персональные предложения</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700&family=Inter:wght@400;500;600&display=swap">
+<style>
+/* layout: one phone screen (375x812 design px, scaled to fit) with the pop-up scene on the dimmed home screen; a slim tool row under it */
+:root{
+  --page:#0d100f; --tool:#1b201e; --tool-on:#2f3835; --tool-fg:#e9efec; --tool-dim:#98a39e;
+  --home:#f8f8f8; --scrim:18 20 22; --fg:#ffffff; --fg-dim:rgba(255,255,255,.6);
+  --accent:#2aa65c; --knob:#ffffff; --ink:#121416; --focus:#bdf0cf;
+  --ray-a:255 242 196; --ray-b:255 224 140; --ray-c:255 217 117;
+  --sheet:#ffffff; --shift:-104px;
+  --card-a:#d9c7a8; --card-b:#e6d8bf; --card-c:#efe5d3;   /* inside of the envelope: soft unbleached card, the same for every brand */
+  --font:"Manrope",-apple-system,"SF Pro Text","Segoe UI",Roboto,sans-serif;
+  color-scheme:dark;
+}
+html,body{height:100%}
+body{background:var(--page);color:var(--tool-fg);font-family:var(--font);overflow:hidden;box-sizing:border-box;
+  display:flex;flex-direction:column;align-items:center;gap:10px;padding-block:10px;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));
+  -webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+.wrap{flex:1 1 auto;min-height:0;width:100%;display:flex;align-items:center;justify-content:center}
+.holder{position:relative;flex:none}
+.phone{position:absolute;left:0;top:0;width:375px;height:812px;transform-origin:0 0;overflow:hidden;border-radius:32px;background:var(--home);touch-action:none}
+.phone>*{position:absolute}
+.home{left:0;top:0;width:375px;height:812px;max-width:none;display:block;z-index:0}
+.dim{inset:0;z-index:1;background:rgb(var(--scrim)/.6);transition:opacity .35s ease}
+/* home: the screen as it is, with tappable entries; the scene fades in over it */
+.hot{z-index:9;appearance:none;border:0;padding:0;background:transparent;border-radius:16px;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.hot:active{background:rgb(0 0 0/.06)}
+.phone:not(.home) .hot{display:none}
+/* banner strip on home: one banner per business, 290x120 with 8 between, the neighbours peek in at the sides; it loops round */
+.bnr{left:0;top:108px;width:375px;height:120px;z-index:0;overflow:hidden;cursor:grab;touch-action:pan-y}
+.bnr.held{cursor:grabbing}
+.phone:not(.home) .bnr{pointer-events:none}
+.bnr>button{position:absolute;left:42.5px;top:0;width:290px;height:120px;padding:0;border:0;border-radius:14px;overflow:hidden;background:none;appearance:none;cursor:inherit;will-change:transform;-webkit-tap-highlight-color:transparent}
+.bnr>button>img{display:block;width:100%;height:100%;max-width:none;pointer-events:none;-webkit-user-drag:none}
+.bnr>button:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+.phone.home .dim,.phone.leaving .dim{opacity:0}
+.phone.home .dim{pointer-events:none}
+.slot,.close{transition:opacity .3s ease .12s,transform .45s cubic-bezier(.2,.8,.2,1) .12s}
+.phone.home :is(.slot,.close){opacity:0;transform:translateY(28px);pointer-events:none;transition:none}
+.phone.leaving :is(.envB,.envF,.card,.slot,.close,.head,.rays,.fx,.hbar){opacity:0!important;pointer-events:none;transition:opacity .22s ease}
+.phone.home :is(.envB,.envF,.card,.head,.rays,.fx,.sheet,.hbar){visibility:hidden}
+/* version with the bank bottom sheet (Bulaq BottomSheet, Info): the envelope sits above it, the text, the slider and the close button live in the sheet */
+.sheet,.hbar{display:none}
+.phone[data-ver="sheet"] :is(.sheet,.hbar){display:block}
+.phone[data-ver="sheet"]>:is(.head,.close){display:none}
+.phone[data-ver="sheet"] :is(.envB,.envF,.card,.rays){translate:0 var(--shift)}
+.sheet{left:8px;top:516px;width:359px;height:262px;z-index:7;background:var(--sheet);border-radius:32px;will-change:transform}
+.sheet>.grab{position:absolute;left:155.5px;top:-16px;width:48px;height:4px;border-radius:2px;background:rgb(255 255 255/.5)}
+.sheet{touch-action:none;cursor:grab}.sheet .slot{cursor:auto}
+.sheet .txt{position:absolute;left:16px;top:24px;width:327px;transition:opacity .25s ease}
+.sheet h2{margin:0;font:700 24px/28px var(--font);color:var(--ink);letter-spacing:-.2px}
+.sheet p{margin:6px 0 0;font:500 16px/20px var(--font);color:rgb(18 20 22/.56)}
+.sheet .t-done{opacity:0}.phone.done .sheet .t-done{opacity:1;transition-delay:.12s}.phone.done .sheet .t-idle{opacity:0}
+.sheet .slot{position:absolute;left:16px;top:126px;opacity:1;transform:none;transition:none}
+.phone.leaving .sheet{transform:translateY(300px)!important;transition:transform .26s cubic-bezier(.4,0,1,1)}
+.hbar{left:120.5px;top:799px;width:134px;height:5px;border-radius:3px;background:#fff;z-index:7}
+.phone[data-ver="sheet"] .fx{z-index:6}   /* confetti falls behind the sheet, not over its text */
+.rays{left:187.5px;top:406px;width:0;height:0;z-index:2;opacity:0;pointer-events:none;mix-blend-mode:screen}
+.rays i{position:absolute;left:0;will-change:transform,opacity;transform-origin:0 50%;-webkit-mask:radial-gradient(circle 560px at 0 50%,#000 0,rgb(0 0 0/.9) 18%,rgb(0 0 0/.55) 40%,rgb(0 0 0/.2) 66%,transparent 100%);mask:radial-gradient(circle 560px at 0 50%,#000 0,rgb(0 0 0/.9) 18%,rgb(0 0 0/.55) 40%,rgb(0 0 0/.2) 66%,transparent 100%)}
+.rays .bloom{left:-300px;top:-300px;width:600px;height:600px;-webkit-mask:none;mask:none;background:radial-gradient(circle closest-side,rgb(var(--ray-a)/.46) 0,rgb(var(--ray-b)/.22) 42%,rgb(var(--ray-c)/0) 100%)}
+.head{left:24px;top:166px;width:327px;z-index:3;display:flex;justify-content:center;text-align:center;pointer-events:none}
+.head{transition:opacity .2s}.phone:not(.done) .head{opacity:0}
+.head h1{margin:0;font:700 24px/28px var(--font);color:var(--fg);text-shadow:0 1px 2px rgb(var(--scrim)/.6),0 0 12px rgb(var(--scrim)/.8),0 0 32px rgb(var(--scrim)/.75),0 0 56px rgb(var(--scrim)/.5);transition:opacity .16s}
+.head.swap h1{opacity:0}
+.envB,.envF{left:30px;top:301px;width:315px;height:211px;will-change:transform}
+.envB{z-index:4;pointer-events:none}.envF{z-index:6;cursor:grab;touch-action:none;outline-offset:6px}
+.envF.held{cursor:grabbing}
+.envB>*,.envF>*,.flap>img{position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none;max-width:none;display:block}
+.flap{transform-origin:50% 4.5455%;will-change:transform}
+.rest{background:var(--tape,url(tape.webp)) 0 0/100% 100% no-repeat}
+.envB>.warm{background:linear-gradient(var(--card-a),var(--card-b) 45%,var(--card-c));-webkit-mask:var(--back) 0 0/100% 100% no-repeat;mask:var(--back) 0 0/100% 100% no-repeat;opacity:0}
+.envF>.slotglow{left:0;top:0;width:0;height:0;border-radius:99px 0 0 99px;background:linear-gradient(rgb(var(--ray-b)/.25),rgb(var(--ray-a)/.95) 50%,rgb(var(--ray-b)/.25));box-shadow:0 0 6px 0 rgb(var(--ray-b)/.7);opacity:0}
+.envF>.srays{left:-70px;top:-190px;width:455px;height:401px;mix-blend-mode:screen;filter:blur(2.2px)}
+.fold{position:absolute;inset:0;width:100%;height:100%;overflow:visible;display:block}
+.card{left:24px;top:305px;width:327px;height:202px;z-index:5;will-change:transform;pointer-events:none}
+.card img{display:block;width:100%;height:100%;max-width:none}
+/* a faint band of light that slides across the paper as it tilts, and shows the grain where it falls */
+.sheen{position:absolute;inset:0;pointer-events:none;opacity:0}
+.envF>.sheen{transition:opacity .2s}
+.sheen::before,.sheen::after{content:"";position:absolute;inset:0}
+.sheen::before{background:linear-gradient(112deg,transparent 41%,rgb(255 255 255/.025) 45%,rgb(255 250 232/var(--sa,.07)) 50%,rgb(255 255 255/.025) 55%,transparent 59%) var(--sx,50%) 0/300% 100% no-repeat}
+.sheen::after{background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='n' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='1.05 1.3' numOctaves='2' seed='11' stitchTiles='stitch'/%3E%3CfeSpecularLighting surfaceScale='1.7' specularConstant='1' specularExponent='11' lighting-color='%23fff'%3E%3CfeDistantLight azimuth='235' elevation='52'/%3E%3C/feSpecularLighting%3E%3C/filter%3E%3Crect width='200' height='200' filter='url(%23n)'/%3E%3C/svg%3E") 0 0/200px 200px;opacity:var(--sg,.3);-webkit-mask:linear-gradient(112deg,transparent 38%,#000 50%,transparent 62%) var(--sx,50%) 0/300% 100% no-repeat;mask:linear-gradient(112deg,transparent 38%,#000 50%,transparent 62%) var(--sx,50%) 0/300% 100% no-repeat}
+.card .sheen{--sa:.055;--sg:.14;--m:url(data:image/png;base64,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);-webkit-mask:var(--m) 0 0/100% 100% no-repeat;mask:var(--m) 0 0/100% 100% no-repeat}
+.envF>.sheen{--sa:.06;--sg:.32;--m:url(data:image/png;base64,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);-webkit-mask:var(--m) 0 0/100% 100% no-repeat;mask:var(--m) 0 0/100% 100% no-repeat}
+.slot{left:24px;top:640px;width:327px;height:56px;z-index:7}
+.slider{position:absolute;inset:0;border-radius:28px;background:var(--accent);touch-action:none;transition:opacity .3s,border-radius .3s}
+.slider .label{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font:600 14px/18px var(--font);color:var(--fg)}
+.knob{position:absolute;left:4px;top:4px;width:48px;height:48px;border-radius:50%;background:var(--knob);display:grid;place-items:center;cursor:grab;will-change:transform;transition:opacity .2s}
+.knob svg{display:block}
+.cta{position:absolute;inset:0;appearance:none;border:0;border-radius:16px;background:var(--accent);color:var(--fg);font:600 16px/20px var(--font);cursor:pointer;opacity:0;pointer-events:none;transition:opacity .3s}
+.opened .slider{border-radius:16px}.opened .knob{opacity:0}
+.done .slider{opacity:0;pointer-events:none}
+.done .cta{opacity:1;pointer-events:auto}
+/* the sheet keeps one height: before opening the slider sits in the lower row, after it «Открыть депозит» and «Мои предложения» fill both rows */
+.cta.cta2{inset:auto 0 auto 0;top:64px;height:56px;background:#e8f5ec;color:#2aa65c}
+.phone[data-ver="sheet"] .slider{inset:auto 0 auto 0;top:64px;height:56px}
+.phone[data-ver="plain"] .cta.cta2{background:rgb(255 255 255/.16);color:var(--fg)}
+.phone[data-ver="plain"] .slot{transition:opacity .3s ease .12s,transform .45s cubic-bezier(.2,.8,.2,1) .12s,top .4s cubic-bezier(.2,.8,.2,1)}
+.phone[data-ver="plain"].done .slot{top:576px}
+.close{left:150px;top:712px;width:76px;height:52px;z-index:7;appearance:none;border:0;border-radius:26px;background:var(--knob);color:var(--ink);display:grid;place-items:center;cursor:pointer}
+.fx{left:0;top:0;width:375px;height:812px;pointer-events:none;z-index:8}
+/* Kino.kz inside the super app: its main screen stands in for the home screen (the envelope opens over it), the purchase flow is a stack of screens pushed from the right */
+#kStack{inset:0;z-index:60;pointer-events:none}
+.scr{position:absolute;inset:0;pointer-events:auto;background:#fff;overflow:hidden;transform:translateX(100%);visibility:hidden;transition:transform .42s cubic-bezier(.32,.72,0,1),visibility 0s linear .42s;box-shadow:-12px 0 32px rgb(0 0 0/.12)}
+.scr.in{transform:none;visibility:visible;transition:transform .42s cubic-bezier(.32,.72,0,1),visibility 0s}
+.scr.in.under{transform:translateX(-30%)}
+.scr.snap,.scr.snap *{transition:none!important}
+.scr>.shade{position:absolute;inset:0;background:#000;opacity:0;pointer-events:none;transition:opacity .42s cubic-bezier(.32,.72,0,1);z-index:20}
+.scr.under>.shade{opacity:.14}
+.scr>img.st{position:absolute;left:0;top:0;width:375px;height:812px;max-width:none;display:block;-webkit-user-drag:none;pointer-events:none;transition:opacity .2s ease}
+.scr>img.st.off{opacity:0}
+.scr .s-scroll{position:absolute;left:0;right:0;overflow-x:hidden;overflow-y:auto;scrollbar-width:none;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+.scr .s-scroll::-webkit-scrollbar{display:none}
+.scr .sb{position:relative}
+.scr .sb>img,.scr .cw>img{display:block;width:375px;max-width:none;-webkit-user-drag:none;pointer-events:none}
+.scr img.kl{position:absolute;left:0;width:375px;max-width:none;display:block;-webkit-user-drag:none;pointer-events:none;z-index:5}
+.scr [data-on]{transition:opacity .2s ease}
+.scr [data-on].off{opacity:0}
+.scr img.ksh{transition:transform .42s cubic-bezier(.32,.72,0,1);box-shadow:0 -8px 24px rgb(0 0 0/.06);z-index:6}
+.scr img.ksh.off{opacity:1;transform:translateY(100%)}
+.scr img.ksh2{z-index:7}
+.scr .cw{position:relative;height:80px;overflow:hidden;transition:height .32s cubic-bezier(.32,.72,0,1)}
+.scr[data-st="1"] .cw{height:126px}
+.scr .kdim{position:absolute;left:0;top:0;width:375px;height:605px;background:linear-gradient(180deg,rgb(18 2 38/0) 90px,rgb(18 2 38/.65) 585px);z-index:6;pointer-events:none;transition:opacity .3s ease}
+.scr img.ktype{z-index:8}
+.scr .cw>img{position:absolute;left:0;top:0}
+.s-hot{position:absolute;z-index:10;appearance:none;border:0;padding:0;background:transparent;cursor:pointer;border-radius:12px;-webkit-tap-highlight-color:transparent}
+.s-hot[hidden]{display:none}
+.s-hot:focus-visible,.khot:focus-visible{outline:2px solid #7b3fe4;outline-offset:-2px}
+@media (prefers-reduced-motion:reduce){.scr,.scr.in,.scr>.shade{transition:none}}
+.cta:focus-visible,.close:focus-visible,.envF:focus-visible,.tool:focus-visible,.seg button:focus-visible{outline:2px solid var(--focus);outline-offset:3px}
+.tools{flex:none;width:100%;max-width:420px;display:flex;align-items:center;gap:8px}
+.tools.second{margin-top:-2px}
+.tools .cap-l{flex:none;font:600 12px/1 var(--font);color:var(--tool-dim);width:88px}
+.tool{appearance:none;border:0;flex:none;width:40px;height:40px;border-radius:12px;background:var(--tool);color:var(--tool-fg);display:grid;place-items:center;cursor:pointer}
+.tool svg{display:block}
+.tool[aria-pressed="true"] .on,.tool[aria-pressed="false"] .off{display:none}
+.seg{flex:1 1 auto;min-width:0;box-sizing:border-box;display:flex;background:var(--tool);border-radius:12px;padding:3px;gap:2px}
+.seg button{appearance:none;border:0;flex:1 1 0;min-width:0;height:34px;border-radius:9px;background:transparent;color:var(--tool-dim);font:600 12px/1 var(--font);cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:0 4px}
+.seg button[aria-checked="true"]{background:var(--tool-on);color:var(--tool-fg)}
+@media (prefers-reduced-motion:reduce){.slider,.cta,.knob,.head h1{transition:none}}
+/* v3 screens on top of the envelope scene: «Мои предложения» lists, the stand-in for the current deposit flow, lock screens with a push */
+/* the envelope from a push arrives over «Мои предложения»: the screens drop under the scrim until it goes */
+.phone.over #kStack{z-index:0}
+/* the app's launch screen after a tap on a push: it zooms in from the notification and fades into the app */
+.scr.splash{opacity:0;box-shadow:none;background:#fff}
+.scr.splash.in{opacity:1}
+.scr.splash .spl{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);line-height:0}
+.scr.splash.in .spl svg{animation:splIn .5s ease-out both}
+@keyframes splIn{from{opacity:0;transform:scale(.9)}to{opacity:1;transform:none}}
+.scr{transition:transform .42s cubic-bezier(.32,.72,0,1),opacity .32s ease,visibility 0s linear .42s}
+.scr.in{transition:transform .42s cubic-bezier(.32,.72,0,1),opacity .32s ease,visibility 0s}
+.scr.lock{transform:none;opacity:0;box-shadow:none;background:#1b1d1f}
+.scr.lock.in{opacity:1}
+.scr.zoom{transform:scale(.9);opacity:0;transform-origin:50% 42%;box-shadow:none}
+.scr.zoom.in{transform:none;opacity:1}
+.scr.xf{transform:none;opacity:0;box-shadow:none}
+.scr.xf.in{opacity:1}
+.scr .hb{position:absolute;left:120.5px;top:799px;width:134px;height:5px;border-radius:3px;background:#121416;z-index:21;pointer-events:none}
+.scr .s-scroll .sb::after{content:"";display:block;height:34px}
+.scr .s-scroll{background:#f2f2f2}
+.s-hot.ocard{border-radius:20px}
+.s-hot.ocard:active{background:rgb(0 0 0/.05)}
+/* stand-in for the deposit opening the bank already has */
+.scr .nt{position:absolute;left:80px;right:80px;top:56px;height:40px;margin:0;display:flex;align-items:center;justify-content:center;font:500 16px/20px "Inter",var(--font);color:#121416;z-index:6}
+.scr .ph{position:absolute;left:16px;right:16px;top:116px;bottom:190px;border:1.5px dashed #c3c8cf;border-radius:24px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:24px 28px;text-align:center;box-sizing:border-box;background:#fafafa}
+.scr .ph b{font:600 18px/24px var(--font);color:#121416;text-wrap:balance}
+.scr .ph span{font:500 15px/20px var(--font);color:rgb(18 20 22/.56);text-wrap:balance}
+.scr .ph-n{position:absolute;left:32px;right:32px;bottom:116px;margin:0;text-align:center;font:500 13px/18px var(--font);color:rgb(18 20 22/.46);text-wrap:balance}
+.scr .ph-go{position:absolute;left:24px;right:24px;bottom:42px;height:56px;border:0;border-radius:16px;background:var(--accent);color:#fff;font:600 16px/20px var(--font);cursor:pointer;z-index:6}
+.scr .ph-go:active{filter:brightness(.94)}
+/* the bank's deposit opening: «Подтвердить» turns into a spinner for a moment */
+.scr .press{position:absolute;left:16px;top:740px;width:343px;height:48px;border-radius:14px;background:#25964f;opacity:0;transition:opacity .12s ease;pointer-events:none;z-index:6}
+.scr .press::after{content:"";position:absolute;left:50%;top:50%;width:22px;height:22px;margin:-11px 0 0 -11px;border-radius:50%;border:2.5px solid rgb(255 255 255/.35);border-top-color:#fff;box-sizing:border-box;animation:spin .7s linear infinite}
+.scr.pressing .press{opacity:1}
+@keyframes spin{to{transform:rotate(360deg)}}
+/* the Bulaq BottomSheet over the bank scrim (scrim as it is in the bank) */
+.ovl{position:absolute;inset:0;z-index:30;pointer-events:none}
+.ovl .dim2{position:absolute;inset:0;background:rgb(var(--scrim)/.6);opacity:0;transition:opacity .3s ease}
+.ovl.on{pointer-events:auto}
+.ovl.on .dim2{opacity:1}
+.ovl .sh{position:absolute;left:0;top:0;width:375px;height:812px;transform:translateY(100%);transition:transform .42s cubic-bezier(.32,.72,0,1);pointer-events:none}
+.ovl.on .sh{transform:none}
+.ovl .sh img{display:block;width:375px;height:812px;max-width:none;-webkit-user-drag:none}
+.ovl .sh button{pointer-events:auto}
+/* the success banner drops in from the top and goes by itself */
+.toast{position:absolute;left:0;top:151px;width:375px;height:142px;max-width:none;z-index:31;transform:translateY(-330px);transition:transform .5s cubic-bezier(.32,.72,0,1);cursor:pointer;-webkit-user-drag:none;pointer-events:none}
+.toast.on{transform:none;pointer-events:auto}
+.toast.saved{top:40px;height:174px;transform:translateY(-240px)}
+.toast.saved img{display:block;width:375px;height:174px;max-width:none;-webkit-user-drag:none}
+.toast.saved.on{transform:none}
+.toast.saved .s-hot:active{background:rgb(42 166 92/.08)}
+/* a prototype-only hop in time: shown under the list, not part of the app */
+.hint{position:absolute;left:50%;top:722px;z-index:32;transform:translate(-50%,12px);opacity:0;pointer-events:none;appearance:none;border:1.5px dashed rgb(255 255 255/.55);border-radius:22px;height:44px;padding:0 18px;background:rgb(18 20 22/.86);color:#fff;font:600 14px/18px var(--font);white-space:nowrap;cursor:pointer;transition:opacity .3s ease,transform .3s ease;box-shadow:0 6px 18px rgb(0 0 0/.18)}
+.hint small{font:500 12px/18px var(--font);color:rgb(255 255 255/.6);margin-right:8px}
+.hint.on{opacity:1;transform:translate(-50%,0);pointer-events:auto}
+.pnote{display:flex;align-items:center;cursor:default}
+.pnote.on{pointer-events:none}
+.hint:focus-visible{outline:2px solid var(--focus);outline-offset:3px}
+@media (prefers-reduced-motion:reduce){.ovl .sh,.ovl .dim2,.toast,.hint{transition:none}}
+</style>
+<div class="tools">
+  <div class="seg" id="scSeg" role="radiogroup" aria-label="Сценарий">
+    <button type="button" role="radio" data-sc="gift" aria-checked="true">Подарок на главной</button>
+    <button type="button" role="radio" data-sc="push" aria-checked="false">Push с подарком</button>
+  </div>
+</div>
+<div class="wrap" id="wrap">
+  <div class="holder" id="holder">
+    <main class="phone home" id="phone" data-theme="halyk" data-ver="sheet">
+      <img class="home" src="home_clean.webp" alt="Главная Halyk">
+      <div class="bnr" id="bnr" role="group" aria-roledescription="карусель" aria-label="Подарки">
+        <button type="button" data-theme="halyk" aria-label="Подарок от Halyk"><img src="t/halyk/banner.webp" alt=""></button>
+        <button type="button" tabindex="-1" aria-label="Баннер банка: кредит одобрен"><img src="b/kredit.webp" alt=""></button>
+        <button type="button" tabindex="-1" aria-label="Баннер банка: предварительно одобрено"><img src="b/predv.webp" alt=""></button>
+      </div>
+                              <button class="hot" type="button" data-go="l1" style="left:16px;top:462px;width:72px;height:76px" aria-label="Для вас: Мои предложения"></button>
+      <div class="dim"></div>
+      <div class="rays" id="rays" aria-hidden="true"><i class="bloom"></i></div>
+      <header class="head" id="head">
+        <h1 id="title">Откройте конверт<br>с подарком для вас</h1>
+      </header>
+      <div class="envB" id="envB">
+        <img id="imBack" src="back.webp" alt="">
+        <i class="warm" id="warm"></i>
+        <div class="flap" id="flapB" hidden><img id="imFlapIn" src="flap_in.webp" alt=""></div>
+      </div>
+      <div class="card" id="card"><img id="cardImg" src="t/halyk/coupon.webp" alt="Предложение: +1% к ставке по новому депозиту, действует до 30 ноября"><i class="sheen" id="cardSheen"></i></div>
+      <div class="envF" id="envF" role="button" tabindex="0" aria-label="Конверт с предложением. Потяните полоску вправо или нажмите, чтобы открыть">
+        <img id="imShadow" src="shadow.webp" alt="">
+        <img id="imFront" src="front.webp" alt="">
+        <div class="flap" id="flapF"><img id="imFlapOut" src="flap_out.webp" alt=""></div>
+        <img id="seam" src="seam.webp" alt="">
+        <i class="sheen" id="envSheen"></i>
+        <div class="slotglow" id="slotglow"></div>
+        <div class="rest" id="rest"></div>
+        <svg class="srays" id="srays" viewBox="-70 -190 455 401" aria-hidden="true"></svg>
+        <div class="peel" id="peel"><svg class="fold" id="fold" viewBox="0 0 315 211" aria-hidden="true" hidden></svg></div>
+      </div>
+      <div class="slot">
+        <div class="slider" id="slider"><span class="label" id="label">Открыть</span>
+          <div class="knob" id="knob"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="#2aa65c" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9.5 6l6 6-6 6"/></svg></div>
+        </div>
+        <button class="cta" id="cta" type="button" tabindex="-1">Открыть депозит</button>
+        <button class="cta cta2" id="cta2" type="button" tabindex="-1">Мои предложения</button>
+      </div>
+      <button class="close" id="close" type="button" aria-label="Закрыть и показать заново"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></svg></button>
+      <section class="sheet" id="sheet" aria-label="Подарок. Смахните вниз или нажмите Escape, чтобы закрыть">
+        <i class="grab" aria-hidden="true"></i>
+        <div class="txt t-idle"><h2 id="sTitle">Подарок от Halyk</h2><p>Внутри персональное предложение. Потяните полоску или слайдер</p></div>
+        <div class="txt t-done" aria-live="polite"><h2>Депозит на 1% выгоднее</h2><p>Откройте депозит до&nbsp;30&nbsp;ноября, и&nbsp;ставка будет на&nbsp;1% выше обычной</p></div>
+      </section>
+      <i class="hbar" aria-hidden="true"></i>
+      <canvas class="fx" id="fx" aria-hidden="true"></canvas>
+            <div id="kStack"></div>
+    </main>
+  </div>
+</div>
+<script>
+/* Motion follows the open demo github.com/ZaikoPewPew/convert-card: its Spring class, synthesised sound, the pack kicked down as the card leaves, the card leaning through air, paper confetti and the idle wiggle are adapted from it. */
+const $ = s => document.querySelector(s);
+const clamp = (v, a, b) => Math.min(b, Math.max(a, v)), rand = (a, b) => a + Math.random() * (b - a);
+const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+class Spring {
+  constructor(x, response = .5, bounce = 0) { this.x = this.to = x; this.v = 0; this.set(response, bounce); }
+  set(response, bounce = 0) { this.k = (2 * Math.PI / response) ** 2; this.c = 4 * Math.PI * (1 - bounce) / response; return this; }
+  step(h) { this.v += (this.k * (this.to - this.x) - this.c * this.v) * h; this.x += this.v * h; }
+  jump(x) { this.x = this.to = x; this.v = 0; }
+}
+/* geometry: envelope art is drawn in a 1314x880 box that sits at 30,301 and is 315 wide on the 375x812 screen */
+const VBX = 112, VBY = 73, VBW = 1314, XL = 262, XR = 1262, CAP = 118, Y0 = 258, SH = 66, S = 315 / VBW;
+const CARD_IN = { y: 430, s: .63 }, CARD_OUT = { y: 406, s: 1 };
+const wrap = $('#wrap'), holder = $('#holder'), phone = $('#phone'), envB = $('#envB'), envF = $('#envF'), flapB = $('#flapB'), flapF = $('#flapF');
+const rest = $('#rest'), peel = $('#peel'), seam = $('#seam'), card = $('#card'), fold = $('#fold'), slotglow = $('#slotglow'), srays = $('#srays'), raysEl = $('#rays');
+const slider = $('#slider'), knob = $('#knob'), label = $('#label'), cta = $('#cta'), cta2 = $('#cta2'), fx = $('#fx'), fxc = fx.getContext('2d');
+const pct = x => (x - VBX) / VBW * 100;
+const tear = { p: new Spring(0, .12) };
+const flapA = new Spring(0, .5, .2), cardY = new Spring(CARD_IN.y, .55, .3), cardS = new Spring(CARD_IN.s, .5, .15);
+const cardRx = new Spring(0, .5, .2), cardRy = new Spring(0, .5, .2), envRz = new Spring(0, .6, .55), glow = new Spring(0, .9, 0);
+const shine = new Spring(0, 1.1, 0), springs = [tear.p, flapA, cardY, cardS, cardRx, cardRy, envRz, glow, shine];
+const cardSheen = $('#cardSheen'), envSheen = $('#envSheen'), cardImg = $('#cardImg'), warm = $('#warm');
+let k = 1, D = 1, state = 'home', enterAt = -99, drag = null, t = 0, last = performance.now(), openedAt = 0, fly = null, fall = null, bits = [], moved = false, steps = [], nudgeAt = 3, spin = 0;
+
+/* rays behind the landed card: fourteen wedges from its centre, as in the final Figma frame */
+/* final glow, same character as the light from the slot: soft shafts behind the coupon, wide faint ones and narrow bright ones. Each shaft lives on its own: it swells and shrinks, brightens and fades, and sways around its place, and the two sets drift in opposite directions, so shafts keep crossing instead of turning as one star */
+const fshafts = [...Array.from({ length: 7 }, (_, i) => ({ a: i * 360 / 7 + rand(-14, 14), h: rand(9, 15), o: rand(.5, .68), tone: '--ray-b', dir: 1 })), ...Array.from({ length: 10 }, (_, i) => ({ a: i * 36 + rand(-11, 11), h: rand(2.2, 5), o: rand(.75, 1), tone: '--ray-b', dir: -1 }))];
+for (const f of fshafts) {
+  const el = f.el = document.createElement('i'), H = 2 * 560 * Math.tan(f.h * Math.PI / 180);
+  el.style.cssText = `top:${(-H / 2).toFixed(1)}px;width:560px;height:${H.toFixed(1)}px;background:conic-gradient(from ${(90 - f.h).toFixed(2)}deg at 0 50%,rgb(var(${f.tone})/0) 0deg,rgb(var(${f.tone})/1) ${f.h.toFixed(2)}deg,rgb(var(${f.tone})/0) ${(2 * f.h).toFixed(2)}deg,rgb(var(${f.tone})/0) 360deg)`;
+  Object.assign(f, { sway: rand(5, 13), w1: rand(.22, .5), w2: rand(.35, .8), w3: rand(.3, .7), p1: rand(0, 6.28), p2: rand(0, 6.28), p3: rand(0, 6.28), sp: rand(1.2, 2.6) }); raysEl.append(el);
+}
+const bloomEl = raysEl.querySelector('.bloom');
+
+function fit() {
+  k = Math.max(.2, Math.min(wrap.clientWidth / 375, wrap.clientHeight / 812));
+  holder.style.width = (375 * k).toFixed(2) + 'px'; holder.style.height = (812 * k).toFixed(2) + 'px'; phone.style.transform = `scale(${k.toFixed(4)})`;
+  D = k * Math.min(3, devicePixelRatio || 1); fx.width = Math.round(375 * D); fx.height = Math.round(812 * D);
+}
+function reset() {
+  state = 'idle'; drag = null; fly = null; fall = null; bits = []; steps = []; nudgeAt = t + 3; spin = 0; showTitle(false);
+  for (const s of springs) s.jump(0);
+  tear.p.set(.12); cardY.jump(CARD_IN.y); cardS.jump(CARD_IN.s); cardY.set(.55, .3); envRz.set(.6, .55);
+  peel.style.opacity = 1; fold.toggleAttribute('hidden', true); seam.hidden = false; flapF.hidden = false; flapB.hidden = true;
+  envB.style.visibility = envF.style.visibility = ''; envF.classList.remove('held');
+  phone.classList.remove('opened', 'done'); cta.tabIndex = cta2.tabIndex = -1; envF.tabIndex = 0; fxc.setTransform(1, 0, 0, 1, 0, 0); fxc.clearRect(0, 0, fx.width, fx.height);
+}
+/* the torn part of the strip folds back over the rest, pale underside up, and its free end winds into a small roll that grows as more comes off */
+const SX0 = (XL - VBX) * S, SLEN = (XR - XL + 14) * S, CY = (Y0 - VBY) * S + SH * S / 2, FH = SH * S, HH = FH / 2, DOT = 2.76;
+fold.innerHTML = `<defs><linearGradient id="fu"><stop offset="0" stop-color="#c3e6d0"/><stop offset=".16" stop-color="#e6f7ec"/><stop offset=".68" stop-color="#f3fcf6"/><stop offset="1" stop-color="#d3eedc"/></linearGradient><linearGradient id="fr"><stop offset="0" stop-color="#9fd2b2"/><stop offset=".3" stop-color="#f8fefa"/><stop offset=".6" stop-color="#d6f1e0"/><stop offset="1" stop-color="#97c9aa"/></linearGradient><filter id="fb" x="-40%" y="-80%" width="180%" height="280%"><feGaussianBlur stdDeviation="2"/></filter></defs><g><rect fill="#02200f" fill-opacity=".4" rx="3" filter="url(#fb)"/><rect fill="url(#fu)"/><path fill="none" stroke="#0c5e33" stroke-opacity=".85" stroke-width="1.25" stroke-linecap="round" stroke-dasharray="0 ${DOT}"/><path fill="none" stroke="#0c5e33" stroke-opacity=".85" stroke-width="1.25" stroke-linecap="round" stroke-dasharray="0 ${DOT}"/><path fill="none" stroke="#fff" stroke-opacity=".75" stroke-width=".7"/><rect fill="url(#fr)" stroke="#0c5e33" stroke-opacity=".3" stroke-width=".5"/></g>`;
+const [fG, fSh, fUn, fD1, fD2, fEdge, fRo] = [fold.querySelector('g'), ...fold.querySelector('g').children];
+/* light escapes from the part of the slot that is already open. Its source sits deep inside the envelope, below the slot, so every shaft runs along a line from that point through the opening: the fan widens as the tear runs on. Wide faint washes and narrow bright streaks drift sideways at their own pace and keep crossing each other */
+const OX = 157.5, OY = CY + 175, GSTOPS = '<stop offset="0" stop-color="rgb(var(--ray-a))" stop-opacity="1"/><stop offset=".28" stop-color="rgb(var(--ray-b))" stop-opacity=".62"/><stop offset=".7" stop-color="rgb(var(--ray-c))" stop-opacity=".22"/><stop offset="1" stop-color="rgb(var(--ray-c))" stop-opacity="0"/>';
+const beams = [...Array.from({ length: 5 }, (_, i) => ({ c: (i + .5) / 5 + rand(-.06, .06), w: rand(38, 66), len: rand(140, 195), o: rand(.22, .34), amp: rand(8, 16), sp: rand(.25, .55) })),
+  ...Array.from({ length: 9 }, (_, i) => ({ c: (i + .5) / 9 + rand(-.04, .04), w: rand(5, 15), len: rand(95, 190), o: rand(.42, .72), amp: rand(5, 12), sp: rand(.4, .95) }))];
+const sglow = new Spring(0, .5, .25); springs.push(sglow);
+srays.innerHTML = `<defs><radialGradient id="sbloom"><stop offset="0" stop-color="rgb(var(--ray-a))" stop-opacity=".5"/><stop offset=".45" stop-color="rgb(var(--ray-b))" stop-opacity=".16"/><stop offset="1" stop-color="rgb(var(--ray-c))" stop-opacity="0"/></radialGradient>${beams.map((_, i) => `<linearGradient id="sg${i}" gradientUnits="userSpaceOnUse">${GSTOPS}</linearGradient>`).join('')}</defs><ellipse fill="url(#sbloom)" opacity="0"/>${beams.map((_, i) => `<path fill="url(#sg${i})" opacity="0"/>`).join('')}`;
+const sbloom = srays.querySelector('ellipse');
+beams.forEach((b, i) => { b.el = srays.querySelectorAll('path')[i]; b.gr = srays.querySelector('#sg' + i); b.ph = rand(0, 6.28); });
+slotglow.style.left = (SX0 + 1.5).toFixed(2) + 'px'; slotglow.style.top = (CY - HH + 1.5).toFixed(2) + 'px'; slotglow.style.height = (FH - 3).toFixed(2) + 'px';
+function layout() {
+  const p = tear.p.x, hint = state === 'idle' && p < .002 && !drag && !reduce ? Math.max(0, Math.sin(t * 2.1)) ** 6 : 0;
+  const xt = p > .002 ? XL + p * (XR - XL + 14) : XL + 46 * hint, X = (xt - VBX) * S, L = X - SX0, amt = p > .002 ? 1 : hint;
+  rest.style.clipPath = `inset(0 0 0 ${pct(xt).toFixed(3)}%)`;
+  knob.style.transform = `translateX(${(p > .002 ? p * 271 : hint * 7).toFixed(2)}px)`; label.style.opacity = clamp(1 - p * 2.2, 0, 1).toFixed(3);
+  const lit = state === 'idle' && p > .002;
+  warm.style.opacity = p > .002 && state !== 'home' ? 1 : 0;   // the inside is soft card from the first pull and stays so once it is open; the light from the slot fades as it opens
+  slotglow.style.width = Math.max(0, L - 1.5).toFixed(2) + 'px'; slotglow.style.opacity = (lit ? clamp(L / 30, 0, 1) * .8 : 0).toFixed(3);
+  sglow.to = lit ? 1 : 0; const g = clamp(sglow.x, 0, 1.2), xa = SX0 + 2.5, xb = X - 1.5;
+  if (g < .004 || xb - xa < 1) { sbloom.setAttribute('opacity', 0); for (const b of beams) b.el.setAttribute('opacity', 0); }
+  else {
+    sbloom.setAttribute('cx', ((xa + xb) / 2).toFixed(2)); sbloom.setAttribute('cy', (CY - 3).toFixed(2)); sbloom.setAttribute('rx', ((xb - xa) / 2 + 22).toFixed(2)); sbloom.setAttribute('ry', (20 + 14 * clamp(L / 120, 0, 1)).toFixed(2)); sbloom.setAttribute('opacity', Math.min(1, g).toFixed(3));
+    for (const b of beams) {
+      const bx = SX0 + b.c * SLEN + (reduce ? 0 : Math.sin(t * b.sp + b.ph) * b.amp), x0 = Math.max(xa, bx - b.w / 2), x1 = Math.min(xb, bx + b.w / 2), open = (x1 - x0) / b.w;
+      if (open < .06) { b.el.setAttribute('opacity', 0); continue; }
+      const mx = (x0 + x1) / 2, d = Math.hypot(mx - OX, CY - OY), k2 = (d + b.len * (.75 + .25 * g) * (reduce ? 1 : 1 + Math.sin(t * 1.7 + b.ph * 2) * .06)) / d, far = x => [OX + (x - OX) * k2, OY + (CY - OY) * k2];
+      const [fx0, fy] = far(x0), [fx1] = far(x1), [fmx] = far(mx);
+      b.el.setAttribute('d', `M${x0.toFixed(2)} ${(CY + 3).toFixed(2)}L${x1.toFixed(2)} ${(CY + 3).toFixed(2)}L${fx1.toFixed(2)} ${fy.toFixed(2)}L${fx0.toFixed(2)} ${fy.toFixed(2)}Z`);
+      b.gr.setAttribute('x1', mx.toFixed(2)); b.gr.setAttribute('y1', (CY + 3).toFixed(2)); b.gr.setAttribute('x2', fmx.toFixed(2)); b.gr.setAttribute('y2', fy.toFixed(2));
+      b.el.setAttribute('opacity', (b.o * Math.min(1, g) * Math.sqrt(Math.min(1, open)) * (reduce ? 1 : 1 + Math.sin(t * 2.6 + b.ph) * .16)).toFixed(3));
+    }
+  }
+  const loose = L >= .5 && state !== 'done' && (fly || state !== 'open');
+  fold.toggleAttribute('hidden', !loose);
+  if (!loose) return;
+  const f = clamp(L * .55, 0, 19), r = (1.6 + 3.6 * (1 - Math.exp(-L / 80))) * clamp(L / 4, 0, 1), n = (v, d = 2) => v.toFixed(d);
+  const th = (7 + clamp(tear.p.v * 3, -4, 7) + (reduce ? 0 : Math.sin(t * 13) * Math.min(1, Math.abs(tear.p.v) * .6) * 1.2)) * clamp(L / 8, 0, 1);
+  fG.setAttribute('transform', `translate(${n(X + (fly ? fly.x : 0))} ${n(CY + (fly ? fly.y : 0))}) rotate(${n(-th + (fly ? fly.r : 0))})`);
+  fSh.setAttribute('x', 1.5); fSh.setAttribute('y', n(-HH + 3.5)); fSh.setAttribute('width', n(f + r + 1)); fSh.setAttribute('height', n(FH)); fSh.setAttribute('opacity', fly ? 0 : n(clamp(L / 20, 0, 1)));
+  fUn.setAttribute('y', n(-HH)); fUn.setAttribute('width', n(f)); fUn.setAttribute('height', n(FH));
+  fD1.setAttribute('d', `M0 ${n(-HH)}H${n(f)}`); fD2.setAttribute('d', `M0 ${n(HH)}H${n(f)}`); fD1.setAttribute('stroke-dashoffset', n(-(L % DOT))); fD2.setAttribute('stroke-dashoffset', n(-(L % DOT)));
+  fEdge.setAttribute('d', `M.35 ${n(-HH)}V${n(HH)}`);
+  fRo.setAttribute('x', n(f - r)); fRo.setAttribute('y', n(-HH - 1.3)); fRo.setAttribute('width', n(2 * r)); fRo.setAttribute('height', n(FH + 2.6)); fRo.setAttribute('rx', n(r)); fRo.setAttribute('ry', n(Math.min(r, 3.4)));
+}
+function finish(resp) { tear.p.set(resp); tear.p.to = 1; }
+/* opening: the strip flies off and the flap swings up; the coupon is shot out while the envelope is kicked down and drops off the screen, and the coupon settles where the envelope was */
+function open() {
+  enterAt = -99; state = 'open'; openedAt = t; drag = null; tear.p.jump(1); envF.classList.remove('held'); seam.hidden = true; envF.tabIndex = -1; envRz.jump(0);
+  phone.classList.add('opened');
+  fly = { x: 0, y: 0, vx: 90, vy: -260, r: 0, vr: 160, o: 1 };
+  flapA.to = 180; sfx?.rip(0); sfx?.pop(!reduce);
+  steps = [
+    [.2, () => { cardY.to = CARD_OUT.y; cardY.v = -2100; cardS.to = CARD_OUT.s; shine.to = 1; burst(); }],
+    [.26, () => { fall = { y: 0, v: 240 }; envRz.set(.5, 0); envRz.to = 7; }],
+    [.5, () => { glow.to = 1; }],
+    [.8, () => { state = 'done'; phone.classList.add('done'); cta.tabIndex = cta2.tabIndex = 0; sfx?.land(true, 2); showTitle(true); }]];
+  if (reduce) { flapA.jump(180); cardY.jump(CARD_OUT.y); cardS.jump(CARD_OUT.s); glow.jump(1); shine.jump(1); fly = null; peel.style.opacity = 0; fall = { y: 900, v: 0 }; for (const s of steps) if (s[0] > .3) s[1](); steps = []; }
+}
+/* confetti: paper in still air. gravity, quadratic drag, side-slip as it tumbles */
+let PAPER = ['#2aa65c', '#7fe0a3', '#ffe08c', '#ffd975', '#ffffff', '#bdf0cf'];
+const BIT = [new Path2D('M-3.5-2h7v4h-7z'), new Path2D('M0-2.5a2.5 2.5 0 1 0 .01 0z'), new Path2D('M-4.5-1.2h9v2.4h-9z')];
+function burst() {
+  if (reduce) return;
+  for (let i = 0; i < 110; i++) {
+    const lx = rand(.1, .9), vt = 150 + 230 * Math.random() ** 1.5, a = ((lx - .5) * 2 + rand(-.5, .5)) * .75, sp = rand(380, 1250);
+    bits.push({ x: 30 + lx * 315, y: 350 + shift() + rand(0, 10), vx: Math.sin(a) * sp, vy: -Math.cos(a) * sp, r: rand(0, 360), r0: 0, spin: rand(-700, 700), c: 2600 / vt / vt, slip: rand(350, 1100), glide: Math.sign(lx - .5) * rand(-80, 340), sc: rand(.8, 1.5), ph: rand(0, 6.28), age: i < 40 ? 0 : -rand(0, .18), kind: i % 3, fill: PAPER[i % 6] });
+  }
+}
+function drawBits(dt) {
+  fxc.setTransform(1, 0, 0, 1, 0, 0); fxc.clearRect(0, 0, fx.width, fx.height);
+  const R = Math.PI / 180;
+  bits = bits.filter(b => {
+    if ((b.age += dt) < 0) return true;
+    if (!b.r0) b.r0 = b.r;
+    b.vy += 2600 * dt; b.vx += (Math.sin(b.ph) * b.slip + b.glide) * dt;
+    const v = Math.hypot(b.vx, b.vy), f = 1 / (1 + b.c * Math.min(1, .06 + b.age / .45) * v * dt), turn = .35 + v / 800;
+    b.vx *= f; b.vy *= f; b.x += b.vx * dt; b.y += b.vy * dt; b.r += b.spin * turn * dt; b.ph += 7 * turn * dt;
+    if (b.y > 840) return false;
+    const q = D * b.sc, cr = Math.cos(b.r * R), sr = Math.sin(b.r * R), cq = Math.cos((b.r - b.r0) * .7 * R);
+    fxc.setTransform(q * cr, q * sr, -q * sr * cq, q * cr * cq, b.x * D, b.y * D); fxc.fillStyle = b.fill; fxc.fill(BIT[b.kind]);
+    return true;
+  });
+}
+/* input: pull on the envelope itself or on the slider */
+function down(e, from) {
+  if (state !== 'idle' || drag || e.button) return;
+  e.currentTarget.setPointerCapture(e.pointerId); sfx?.grab(); moved = false;
+  tear.p.set(.12); tear.p.to = clamp(tear.p.x, 0, 1);
+  drag = { id: e.pointerId, x0: e.clientX, p0: tear.p.to, from, len: (from === 'slider' ? 271 : (XR - XL) * S * .9) * k }; envF.classList.add('held');
+}
+function move(e) {
+  if (!drag || e.pointerId !== drag.id || state !== 'idle') return;
+  const dx = e.clientX - drag.x0; if (Math.abs(dx) > 5) moved = true;
+  tear.p.to = clamp(drag.p0 + dx / drag.len, 0, 1);
+}
+function up(e) {
+  if (!drag || (e.pointerId !== undefined && e.pointerId !== drag.id)) return;
+  const from = drag.from; drag = null; envF.classList.remove('held');
+  if (state !== 'idle') return;
+  if (tear.p.to > .9) return finish(.18);
+  tear.p.set(.45, .12); tear.p.to = 0;   // not pulled almost to the end: the strip settles back and the slider returns
+  if (!moved && from === 'env' && !reduce) envRz.v += 40;
+}
+for (const [el, from] of [[envF, 'env'], [slider, 'slider']]) {
+  el.addEventListener('pointerdown', e => down(e, from)); el.addEventListener('pointermove', move);
+  for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) el.addEventListener(type, up);
+}
+envF.addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && state === 'idle') { e.preventDefault(); finish(.7); } });
+/* the landed coupon leans toward the pointer */
+phone.addEventListener('pointermove', e => { if (state !== 'done' || reduce) return; const r = phone.getBoundingClientRect(); cardRy.to = clamp((e.clientX - r.left) / r.width * 2 - 1, -1, 1) * 9; cardRx.to = -clamp(((e.clientY - r.top) / r.height - .5) * 2.4, -1, 1) * 7; });
+for (const type of ['pointerleave', 'pointerup', 'pointercancel']) phone.addEventListener(type, e => { if (type === 'pointerleave' || e.pointerType !== 'mouse') { cardRx.to = cardRy.to = 0; } });
+$('#close').addEventListener('click', leave); cta.addEventListener('click', () => ctaGo()); cta2.addEventListener('click', () => cta2Go());
+/* the scrim is the bank-wide one and stays as it is. Without the sheet the final title sits on top as before; with the sheet all the text lives in it */
+const titleEl = $('#title'), sheet = $('#sheet'), sTitle = $('#sTitle'), slot = $('.slot'), closeBtn = $('#close');
+titleEl.innerHTML = 'Депозит на 1% выгоднее';
+function showTitle() {}
+/* the line-up: one envelope, one style. Each business changes only the colour of the paper and the mark pressed into its centre; the coupon inside stays the same */
+const GOLD = ['255 242 196', '255 224 140', '255 217 117'];
+const THEMES = {
+  halyk: { dir: 't/halyk/', brand: 'Halyk', cta: 'Открыть депозит', gift: '+1% к ставке по депозиту', fu: ['#c3e6d0', '#e6f7ec', '#f3fcf6', '#d3eedc'], fr: ['#9fd2b2', '#f8fefa', '#d6f1e0', '#97c9aa'], dots: '#0c5e33', shade: '#02200f',
+    paper: ['#2aa65c', '#7fe0a3', '#ffe08c', '#ffd975', '#ffffff', '#bdf0cf'] },
+};
+const LAYERS = { imBack: 'back', imFlapIn: 'flap_in', imShadow: 'shadow', imFront: 'front', imFlapOut: 'flap_out', seam: 'seam' };
+for (const th of Object.values(THEMES)) for (const n of [...Object.values(LAYERS), 'tape', 'coupon']) new Image().src = th.dir + n + '.webp';   // warm the cache so switching is instant
+let theme = 'halyk', ver = 'sheet', entry = 'leaf';
+const shift = () => ver === 'sheet' ? -104 : 0;
+function setTheme(name, save) {
+  if (!THEMES[name]) name = 'halyk';
+  const th = THEMES[theme = name];
+  for (const [id, n] of Object.entries(LAYERS)) $('#' + id).src = th.dir + n + '.webp';
+  rest.style.setProperty('--tape', `url(${th.dir}tape.webp)`); warm.style.setProperty('--back', `url(${th.dir}back.webp)`);
+  cardImg.src = th.dir + 'coupon.webp'; cardImg.alt = `Предложение: ${th.gift}, действует до 30 ноября`; cta.textContent = th.cta;
+  phone.dataset.theme = name; GOLD.forEach((c, i) => phone.style.setProperty('--ray-' + 'abc'[i], c));
+  fold.querySelectorAll('#fu stop').forEach((st, i) => st.setAttribute('stop-color', th.fu[i])); fold.querySelectorAll('#fr stop').forEach((st, i) => st.setAttribute('stop-color', th.fr[i]));
+  fSh.setAttribute('fill', th.shade); fD1.setAttribute('stroke', th.dots); fD2.setAttribute('stroke', th.dots); fRo.setAttribute('stroke', th.dots);
+  PAPER = th.paper; sTitle.textContent = 'Подарок от ' + th.brand;
+  if (save) try { localStorage.setItem('envelope-theme', name); } catch {}
+}
+function check(el, attr, v) { for (const b of el.children) { const on = b.dataset[attr] === v; b.setAttribute('aria-checked', on); b.tabIndex = on ? 0 : -1; } }
+function setVer(v, save) {
+  ver = v === 'plain' ? 'plain' : 'sheet'; phone.dataset.ver = ver;
+  if (ver === 'sheet') sheet.append(slot); else phone.insertBefore(slot, closeBtn);
+  if (save) try { localStorage.setItem('envelope-ver', ver); } catch {}
+}
+function setEntry(v, save) {
+  entry = ENTRIES[v] ? v : 'leaf';
+}
+function radios(el, attr, set) {
+  el.addEventListener('click', e => { const b = e.target.closest('button'); if (b) set(b.dataset[attr]); });
+  el.addEventListener('keydown', e => { const d = { ArrowRight: 1, ArrowLeft: -1 }[e.key]; if (!d) return; e.preventDefault(); const list = [...el.children], i = list.findIndex(b => b.getAttribute('aria-checked') === 'true'), n = list[(i + d + list.length) % list.length]; set(n.dataset[attr]); n.focus(); });
+}
+/* how the envelope arrives. Each pose is a function of time since the tap; all of them come to rest at exactly zero.
+   damp() is a spring let go from 1 with no push: it eases out of rest, overshoots by a little when z < 1 and settles. */
+const damp = (u, w, z) => { if (u <= 0) return 1; const wd = w * Math.sqrt(1 - z * z); return Math.exp(-z * w * u) * (Math.cos(wd * u) + z * w / wd * Math.sin(wd * u)); };
+const ENTRIES = {
+  /* falls in from above like a sheet of paper: it swings side to side, tips toward and away from you, and lies down softly */
+  leaf: { land: .52, dur: 1.7, pose(u) { const e = Math.exp(-2.5 * u); return { x: 34 * Math.sin(u * 9.4) * e, y: -680 * damp(u, 8.2, .8), s: 1, rx: 24 * Math.cos(u * 7.6) * Math.exp(-3.1 * u), ry: 13 * Math.sin(u * 8.4 + .6) * Math.exp(-3 * u), rz: -9 * Math.cos(u * 9.4) * e }; } },
+  /* stands up from lying flat: it rises out of the scrim, tips up to face you, overshoots a touch and settles */
+  rise: { land: .3, dur: 1.2, pose(u) { return { x: 0, y: 120 * damp(u, 10, .75), s: 1 - .4 * damp(u, 11, .52), rx: 70 * damp(u, 10, .46), ry: 0, rz: 0, o: clamp(u / .14, 0, 1) }; } },
+  /* comes up from behind the sheet as it slides in (without the sheet, from below the screen) with a little sway */
+  pocket: { land: .5, dur: 1.5, pose(u) { const v = u - .1; return { x: 0, y: 760 * damp(v, 9.4, .6), s: 1, rx: -12 * damp(v, 9, .42) * (v > 0 ? 1 : 0), ry: 0, rz: -6 * damp(v, 8.4, .32) }; } } };
+const sheetPose = u => 310 * damp(u, 13, .92);
+setTheme('halyk'); setVer('sheet');
+setEntry('leaf');   // the envelope falls in like a sheet of paper; the other entrances were dropped
+/* the flow: home, a tap on the banner or on a service, the scrim fades in and the envelope arrives; the cross takes you back */
+function goHome() { reset(); state = 'home'; enterAt = -99; phone.classList.remove('leaving', 'over'); phone.classList.add('home'); }
+function start() {
+  reset(); state = 'enter'; enterAt = t; phone.classList.remove('home', 'leaving'); sfx?.appear?.(ENTRIES[entry].land, entry);
+  if (reduce) enterAt = -99;
+}
+function enter(el) {
+  if (state !== 'home' || !el.dataset.theme) return;
+  if (el.dataset.theme) setTheme(el.dataset.theme, true);
+  setOffer('dep'); start();
+}
+/* the sheet has no close button: swipe it down (past 70 px, or a quick flick) or tap the scrim; Escape on a keyboard */
+const sheetBack = new Spring(0, .35, 0); springs.push(sheetBack);
+let sd = null;
+sheet.addEventListener('pointerdown', e => {
+  if (e.button || e.target.closest('.slot') || !['idle', 'done'].includes(state) || drag) return;
+  sheet.setPointerCapture(e.pointerId); sd = { id: e.pointerId, y0: e.clientY, dy: 0, t0: t, v: 0 };
+});
+sheet.addEventListener('pointermove', e => { if (!sd || e.pointerId !== sd.id) return; const dy = Math.max(0, (e.clientY - sd.y0) / k); sd.v = (dy - sd.dy) / Math.max(.008, t - sd.t0); sd.dy = dy; sd.t0 = t; });
+for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) sheet.addEventListener(type, e => {
+  if (!sd || (e.pointerId !== undefined && e.pointerId !== sd.id)) return;
+  const { dy, v } = sd; sd = null;
+  if (dy > 70 || (dy > 12 && v > 600)) { sheet.style.transform = `translateY(${dy.toFixed(1)}px)`; leave(); }
+  else { sheetBack.jump(dy); sheetBack.to = 0; }
+});
+$('.dim').addEventListener('click', e => {
+  if (!['idle', 'done'].includes(state)) return;
+  const r = card.getBoundingClientRect(); if (state === 'done' && e.clientX > r.left && e.clientX < r.right && e.clientY > r.top && e.clientY < r.bottom) return;   // a tap on the coupon is not a tap on the scrim
+  leave();
+});
+addEventListener('keydown', e => { if (e.key !== 'Escape') return; if (sheetId) sheetClose(); else if (stack.length) back(); else if (state !== 'home') leave(); });
+/* v3 screens. Closing an opened envelope leaves the banner «Предложение сохранено» with «Открыть». «Мои предложения» lists come from the Figma section «путь человека» (header fixed, list scrolls under it); a card opens the Bulaq sheet «Как это работает».
+   Gift path: final «Открыть депозит» or the sheet's button opens the bank's current deposit flow (a stand-in), «Депозит открыт» returns to the list with the card «Подключено».
+   Push path: lock screen, the push opens the app and the envelope with the loan discount arrives over «Мои предложения»; «Подключить скидку» takes the envelope away, the list shows «Подключено» and a success banner drops in; a month later the next push. */
+const stackEl = $('#kStack'), scr = {};
+let stack = [], sheetId = null, toastT = 0, hintT = 0;
+/* every card on a list opens its sheet: [y, height, sheet] in list-body points, all cards x16 w343 */
+const CARD = {
+  cred: 'Кредит на 2% дешевле. Ставка ниже обычной. Действует до 30 ноября', cash: 'Снятие без комиссии до 1 млн ₸ в месяц. Действует до 30 ноября',
+  dep: 'Депозит на 1% выгоднее. Ставка выше обычной. Действует до 30 ноября', depOn: 'Депозит на 1% выгоднее. Подключено, депозит открыт',
+  disc: 'Платёж ниже на 8 540 ₸. Три платежа по кредиту. Действует до 30 ноября', discOn: 'Платёж ниже на 8 540 ₸. Три платежа по кредиту. Подключено',
+  food: '15% бонусами за продукты в Magnum, Small и Galmart. Подключено', fuel: '10% бонусами за заправку на Qazaq Oil, Helios, Sinooil. Подключено', ccard: 'Лимит 1 млн ₸ на кредитке. Подключено' };
+const L6 = d => [[16, 202, 'cred'], [230, 202, 'cash'], [452, 202, d], [666, 248, 'food'], [926, 248, 'fuel'], [1186, 202, 'ccard']];
+const L7 = d => [[16, 202, 'dep'], [230, 202, 'cred'], [444, 202, 'cash'], [666, 248, d], [926, 248, 'food'], [1186, 248, 'fuel'], [1446, 202, 'ccard']];
+const LIST = {
+  l1: { src: 's/l1.webp', h: 1404, cards: L6('dep') },
+  l2: { src: 's/l2.webp', h: 1404, cards: L6('depOn') },
+  d0: { src: 's/d0.webp', h: 1404, top: 201, cards: L6('disc') },
+  d1: { src: 's/d1.webp', h: 1664, top: 520, cards: L7('discOn') },
+  d2: { src: 's/d2.webp', h: 1664, top: 520, cards: L7('discOn') } };
+const SHEETS = {
+  dep: { src: 's/sheet_dep.webp', x: [303, 518, 52, 40], go: 'Открыть депозит', alt: 'Как это работает. 1: предложение действует до 30 ноября. 2: откройте депозит в Halyk до этой даты. 3: ставка по депозиту будет на 1% выше.' },
+  disc: { src: 's/sheet_disc.webp', x: [303, 506, 52, 40], go: 'Подключить скидку', alt: 'Как это работает. 1: подключите скидку до 30 ноября. 2: платите по кредиту как обычно. 3: три следующих платежа будут на 8 540 ₸ меньше.' },
+  cred: { src: 's/sheet_cred.webp', x: [303, 506, 52, 40], go: 'Оформить кредит', alt: 'Как это работает. 1: предложение действует до 30 ноября. 2: оформите кредит наличными в Halyk до этой даты. 3: ставка по кредиту будет на 2% ниже.' },
+  cash: { src: 's/sheet_cash.webp', x: [303, 494, 52, 40], go: 'Подключить', alt: 'Как это работает. 1: подключите до 30 ноября. 2: снимайте наличные с карты Halyk как обычно. 3: комиссии не будет, пока сумма за месяц меньше 1 млн ₸.' },
+  food: { src: 's/sheet_food.webp', x: [303, 506, 52, 40], go: 'Понятно', alt: 'Как это работает. 1: платите картой Halyk в Magnum, Small и Galmart. 2: 15% от покупки вернутся бонусами. 3: всего до 5 000 ₸ бонусов до 30 ноября.' },
+  fuel: { src: 's/sheet_fuel.webp', x: [303, 506, 52, 40], go: 'Понятно', alt: 'Как это работает. 1: платите картой Halyk на Qazaq Oil, Helios и Sinooil. 2: 10% от заправки вернутся бонусами. 3: предложение действует до 30 ноября.' },
+  ccard: { src: 's/sheet_ccard.webp', x: [303, 494, 52, 40], go: 'Понятно', alt: 'Как это работает. 1: кредитная карта открыта с лимитом 1 млн ₸. 2: платите ей как обычной картой. 3: условия предложения действуют до 30 ноября.' },
+  discOn: { src: 's/sheet_discOn.webp', x: [303, 506, 52, 40], go: 'Понятно', alt: 'Как это работает. 1: скидка подключена. 2: платите по кредиту как обычно. 3: три следующих платежа будут на 8 540 ₸ меньше.' },
+  depOn: { src: 's/sheet_depOn.webp', x: [303, 554, 52, 40], go: 'Понятно', alt: 'Как это работает. 1: депозит открыт по ставке из предложения. 2: ставка на 1% выше обычной.' } };
+/* the bank's current flows the sheet button leads to (stand-ins): [title, what it is, note, button] */
+const FLOW = {
+  dep: ['Открытие депозита', 'Текущий флоу открытия депозита', 'Ставка в нём уже на 1% выше: человек её не вводит и ничего не подключает', 'Депозит открыт'],
+  cred: ['Кредит наличными', 'Текущий флоу оформления кредита', 'Ставка в нём уже на 2% ниже: человек её не вводит и ничего не подключает', 'Кредит оформлен'] };
+let flowId = 'dep';
+function mk(id, html, cls = '') {
+  const el = document.createElement('section'); el.className = 'scr ' + cls; el.id = 's-' + id; el.inert = true; el.dataset.id = id;
+  el.innerHTML = html + '<i class="shade"></i>'; stackEl.append(el); scr[id] = el; return el;
+}
+const hot = (r, extra = '', label = '') => `<button class="s-hot ${extra}" type="button" style="left:${r[0]}px;top:${r[1]}px;width:${r[2]}px;height:${r[3]}px" aria-label="${label}"></button>`;
+for (const [id, L] of Object.entries(LIST)) {
+  const el = mk(id, `<div class="s-scroll" style="top:159px;bottom:0"><div class="sb"><img src="${L.src}" alt="" style="height:${L.h}px">${L.cards.map(([y, h, sh]) => hot([16, y, 343, h], 'ocard', CARD[sh]).replace('<button ', `<button data-sheet="${sh}" `)).join('')}</div></div>
+    <img class="kl" src="s/head.webp" alt="" style="top:0;height:159px">${hot([16, 54, 52, 44], 'back', 'Назад')}<i class="hb"></i>`);
+  el.querySelector('.back').addEventListener('click', () => back());
+  for (const b of el.querySelectorAll('.ocard')) b.addEventListener('click', () => sheetOpen(b.dataset.sheet));
+}
+mk('dep', `<img class="kl" src="s/nav.webp" alt="" style="top:0;height:99px">${hot([16, 54, 52, 44], 'back', 'Назад')}<h3 class="nt"></h3>
+  <div class="ph"><b></b><span></span></div>
+  <p class="ph-n">Этот шаг уже есть в приложении, в прототипе его пропускаем</p>
+  <button class="ph-go" type="button"></button><i class="hb"></i>`);
+scr.dep.querySelector('.back').addEventListener('click', () => back());
+scr.dep.querySelector('.ph-go').addEventListener('click', depositDone);
+/* the deposit: the bank's real «Открытие депозита» (Figma «Депозиты», Универсальный) with the gift's +1% in the rate, then its success screen */
+mk('depc', `<img class="st" src="s/dep_confirm.webp" alt="Открытие депозита. Депозит Универсальный, 500 000 ₸, 16% ГЭСВ, из них +1% по подарку, срок 12 месяцев">${hot([4, 44, 60, 56], 'back', 'Назад')}<i class="press"></i>${hot([16, 740, 343, 48], 'go', 'Подтвердить')}<i class="hb"></i>`);
+mk('deps', `<img class="st" src="s/dep_success.webp" alt="Заявка на открытие депозита принята. Статус можно проверить в разделе «Мои заявки»">${hot([16, 680, 343, 47], 'apps', 'Перейти в Мои заявки')}${hot([16, 741, 343, 47], 'go', 'На главную')}<i class="hb"></i>`);
+scr.depc.querySelector('.back').addEventListener('click', () => back());
+let depBusy = false, depOpened = false;
+scr.depc.querySelector('.go').addEventListener('click', () => {
+  if (depBusy) return; depBusy = true; scr.depc.classList.add('pressing');
+  setTimeout(() => { scr.depc.classList.remove('pressing'); depBusy = false; depOpened = true; OFFERS.dep.list = 'l2'; succeed('deps'); }, 650);
+});
+scr.deps.querySelector('.go').addEventListener('click', depositHome);
+scr.deps.querySelector('.apps').addEventListener('click', noteShow);
+/* the success screen slides in and takes the place of the whole flow: no way back into it */
+function succeed(id) { const from = stack.slice(); push(id); setTimeout(() => { drop(from); stack = [scr[id]]; clearUnder(); }, 460); }
+/* «На главную»: the flow goes away, the home screen is under it */
+function depositHome() { const from = stack.slice(); for (const s of from) { s.classList.remove('in', 'under'); s.inert = true; } stack = []; setTimeout(() => { drop(from); clearUnder(); }, 460); }
+function flow(id) {
+  if (id === 'dep') { flowId = id; return push('depc'); }
+  const F = FLOW[id], el = scr.dep; flowId = id;
+  el.querySelector('.nt').textContent = F[0]; el.querySelector('.ph b').textContent = F[1]; el.querySelector('.ph span').textContent = F[2]; el.querySelector('.ph-go').textContent = F[3];
+  push('dep');
+}
+mk('lock1', `<img class="st" src="s/push_gift.webp" alt="Экран блокировки. Push от Halyk: для вас подарок от Halyk, откройте конверт в приложении">${hot([10, 300, 355, 84], 'push', 'Открыть уведомление Halyk')}`, 'lock');
+mk('lock2', `<img class="st" src="s/push2.webp" alt="Экран блокировки. Push от Halyk: платёж прошёл со скидкой, вы сэкономили 8 540 ₸, ещё 2 платежа со скидкой">${hot([10, 300, 355, 84], 'push', 'Открыть уведомление Halyk')}`, 'lock');
+/* the app starts from a push: its launch screen (a stand-in: the Halyk mark on white), then the screen the push leads to */
+mk('splash', `<div class="spl" role="img" aria-label="Загрузка Halyk"><svg viewBox="0 0 20.4995 20.7273" width="84" height="85" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"> <g> <path d="M10.2494 20.1527C9.87588 20.1527 9.50248 20.0089 9.21805 19.7214L7.23665 17.7179H4.43458C3.63033 17.7179 2.97592 17.0563 2.97592 16.2431V13.4099L0.994604 11.4065C0.425834 10.8315 0.425834 9.89577 0.994604 9.32076L2.97592 7.31736V4.48416C2.97592 3.67098 3.63033 3.00939 4.43458 3.00939H7.23665L9.21805 1.00598C9.78682 0.430897 10.7122 0.430982 11.2809 1.00598L13.2622 3.00939H16.0643C16.8686 3.00939 17.523 3.67098 17.523 4.48416V7.31736L19.5044 9.32076C20.0731 9.89577 20.0731 10.8315 19.5044 11.4065L17.523 13.4099V16.2431C17.523 17.0563 16.8686 17.7179 16.0643 17.7179H13.2622L11.2809 19.7214C10.9965 20.0088 10.6229 20.1526 10.2494 20.1527Z" fill="#FBAD21"/> <path fill-rule="evenodd" clip-rule="evenodd" d="M11.185 20.2512C10.6685 20.7736 9.83101 20.7736 9.31447 20.2512L7.11164 18.0239H3.99628C3.26584 18.0239 2.67362 17.4251 2.67362 16.6865V13.5366L0.470797 11.3093C-0.0457522 10.787 -0.0457522 9.94023 0.470797 9.41795L2.67362 7.19066V4.04069C2.67362 3.30214 3.26583 2.70335 3.99628 2.70335H7.11164L9.31446 0.47606C9.83102 -0.0462282 10.6685 -0.0463073 11.185 0.47606L13.3879 2.70335H16.5032C17.2337 2.70335 17.8259 3.30214 17.8259 4.04069V7.19066L20.0287 9.41795C20.5452 9.94023 20.5452 10.787 20.0287 11.3093L17.8259 13.5366V16.6865C17.8259 17.4251 17.2337 18.0239 16.5032 18.0239H13.3879L11.185 20.2512ZM9.2555 20.3108C9.80461 20.8661 10.6949 20.8661 11.244 20.3108L13.4224 18.1082H16.5032C17.2797 18.1082 17.9093 17.4717 17.9093 16.6865V13.5715L20.0877 11.3689C20.6368 10.8137 20.6368 9.91354 20.0877 9.35833L17.9093 7.15573V4.04069C17.9093 3.25558 17.2797 2.61904 16.5032 2.61904H13.4224L11.244 0.416443C10.6949 -0.138857 9.80461 -0.138767 9.2555 0.416443L7.0771 2.61904H3.99628C3.21978 2.61904 2.59024 3.25558 2.59024 4.04069V7.15573L0.411835 9.35833C-0.137278 9.91354 -0.137278 10.8137 0.411835 11.3689L2.59024 13.5715V16.6865C2.59024 17.4717 3.21978 18.1082 3.99628 18.1082H7.0771L9.2555 20.3108ZM9.5426 19.3934C9.93319 19.7883 10.5664 19.7883 10.9568 19.3934L13.0726 17.2542H16.0646C16.6169 17.2542 17.0647 16.8015 17.0647 16.2431V13.2178L19.1803 11.0786C19.5709 10.6837 19.5709 10.0436 19.1803 9.6487L17.0647 7.5095V4.48417C17.0647 3.92577 16.6169 3.47303 16.0646 3.47303H13.0726L10.9568 1.33383C10.5664 0.938978 9.93319 0.938987 9.5426 1.33383L7.4269 3.47303H4.43488C3.88253 3.47303 3.43484 3.92577 3.43484 4.48417V7.50942L1.31915 9.64869C0.928629 10.0435 0.928639 10.6837 1.31915 11.0786L3.43484 13.2178V16.2431C3.43484 16.8015 3.88253 17.2542 4.43488 17.2542H7.4269L9.5426 19.3934ZM10.8979 19.3338C10.54 19.6957 9.95959 19.6957 9.60155 19.3338L7.46144 17.1699H4.43488C3.92858 17.1699 3.51823 16.7549 3.51823 16.2431V13.1829L1.37811 11.019C1.02016 10.657 1.02017 10.0702 1.37811 9.70832L3.51823 7.54434V4.48417C3.51823 3.97233 3.92858 3.55734 4.43488 3.55734H7.46144L9.60156 1.39345C9.95959 1.03152 10.54 1.03153 10.8979 1.39345L13.0381 3.55734H16.0646C16.5708 3.55734 16.9813 3.97233 16.9813 4.48417V7.54443L19.1214 9.70831C19.4793 10.0702 19.4793 10.657 19.1214 11.019L16.9813 13.1829V16.2431C16.9813 16.7549 16.5708 17.1699 16.0646 17.1699H13.0381L10.8979 19.3338Z" fill="#008A6D"/> <path d="M9.547 2.51772L2.4902 9.65291C2.10204 10.0454 2.10204 10.6817 2.4902 11.0741L4.22336 12.8266C4.78638 12.135 5.64925 11.3272 6.90528 10.7309C9.59312 9.45477 11.2196 10.613 12.8886 8.6276C13.9313 7.38721 13.6924 6.04784 13.4047 5.27318C13.2943 4.97565 13.1184 4.70754 12.8962 4.48285L10.9526 2.51772C10.5645 2.12525 9.93516 2.12525 9.547 2.51772Z" fill="#008A6D"/> <path d="M10.9522 18.2094L18.009 11.0742C18.3972 10.6818 18.3972 10.0455 18.009 9.65299L16.2758 7.90058C15.7127 8.5921 14.85 9.39997 13.5939 9.99622C10.9061 11.2724 9.27957 10.1142 7.61062 12.0995C6.56789 13.3398 6.80679 14.6793 7.09446 15.454C7.20495 15.7515 7.38081 16.0196 7.60303 16.2443L9.54657 18.2094C9.93473 18.6019 10.564 18.6019 10.9522 18.2094Z" fill="#008A6D"/> <path d="M19.1872 11.0516L17.0506 13.2119V16.2671C17.0506 16.8044 16.6198 17.24 16.0884 17.24H13.0668L10.9301 19.4004C10.5544 19.7803 9.94515 19.7803 9.56931 19.4004L7.43271 17.24H4.41113C3.87964 17.24 3.44887 16.8044 3.44887 16.2671V13.2119L1.31228 11.0516C0.936514 10.6716 0.936514 10.0556 1.31228 9.67571L3.44887 7.5153V4.46016C3.44887 3.92285 3.87964 3.48721 4.41113 3.48721H7.43271L9.56931 1.32688C9.94515 0.946947 10.5544 0.946947 10.9301 1.32688L13.0668 3.48721H16.0884C16.6198 3.48721 17.0506 3.92285 17.0506 4.46016V7.51538L19.1872 9.67571C19.563 10.0556 19.563 10.6716 19.1872 11.0516ZM20.0982 9.38415L17.8987 7.16016V4.01487C17.8987 3.24992 17.2853 2.62973 16.5288 2.62973H13.418L11.2185 0.405744C10.6834 -0.135291 9.81605 -0.135206 9.28104 0.405744L7.08148 2.62973H3.97074C3.21419 2.62973 2.60081 3.24992 2.60081 4.01487V7.16016L0.401256 9.38415C-0.133752 9.9251 -0.133752 10.8021 0.401256 11.3431L2.60081 13.5671V16.7123C2.60081 17.4773 3.21419 18.0975 3.97074 18.0975H7.08148L9.28104 20.3215C9.81605 20.8625 10.6834 20.8625 11.2185 20.3215L13.418 18.0975H16.5288C17.2853 18.0975 17.8987 17.4773 17.8987 16.7123V13.5671L20.0982 11.3431C20.6332 10.8021 20.6332 9.9251 20.0982 9.38415Z" fill="#008A6D"/> </g> </svg></div>`, 'splash');
+const LAUNCH = 1300;
+function launch(then) {
+  openApp('splash');
+  setTimeout(() => { then(); const sp = scr.splash; sp.classList.remove('in'); sp.inert = true; setTimeout(() => { drop([sp]); clearUnder(); }, 380); }, LAUNCH);
+}
+/* a screen put in place at once, under the launch screen that fades away */
+function under(id) { const el = scr[id]; el.classList.add('snap', 'in'); el.classList.remove('under', 'zoom', 'xf'); setScroll(el); el.offsetWidth; el.classList.remove('snap'); el.inert = false; stack = [el]; }
+scr.lock1.querySelector('.push').addEventListener('click', pushGift);
+/* what is inside the envelope: the deposit from the banner on the home screen, the loan discount from the push */
+const OFFERS = {
+  dep: { coupon: 't/halyk/coupon.webp', alt: 'Предложение: депозит на 1% выгоднее, ставка выше обычной, действует до 30 ноября', cta: 'Открыть депозит', list: 'l1',
+    title: 'Депозит на 1% выгоднее', text: 'Откройте депозит до&nbsp;30&nbsp;ноября, и&nbsp;ставка будет на&nbsp;1% выше обычной' },
+  disc: { coupon: 't/halyk/coupon_disc.webp', alt: 'Предложение: платёж по кредиту ниже на 8 540 ₸, три платежа, действует до 30 ноября', cta: 'Подключить скидку', list: 'd0',
+    title: 'Скидка на три платежа', text: 'Подключите до&nbsp;30&nbsp;ноября, и&nbsp;три следующих платежа по&nbsp;кредиту будут на&nbsp;8&nbsp;540&nbsp;₸ меньше' } };
+let offer = 'dep';
+const tDone = sheet.querySelector('.t-done');
+function setOffer(id) {
+  const O = OFFERS[offer = id]; cardImg.src = O.coupon; cardImg.alt = O.alt; cta.textContent = O.cta;
+  tDone.querySelector('h2').innerHTML = O.title; tDone.querySelector('p').innerHTML = O.text; titleEl.innerHTML = O.title;
+}
+for (const O of Object.values(OFFERS)) new Image().src = O.coupon;
+/* the push starts the app (launch screen), then the envelope arrives. Under it: «Мои предложения» (the push leads to the section, as in the requirements) or the home screen, as from the banner */
+const PUSH_BG = location.hash === '#bg-home' ? 'home' : 'list';
+function pushGift() {
+  setOffer('disc'); hintHide();
+  launch(() => {
+    if (PUSH_BG === 'list') { under('d0'); phone.classList.add('over'); } else stack = [];
+    setTimeout(() => { if (state === 'home') start(); }, 380);
+  });
+}
+/* the envelope goes without the «Предложение сохранено» banner (the next screen says it all) */
+function leaveQuiet() { if (state === 'home' || phone.classList.contains('leaving')) return; phone.classList.add('leaving'); sfx?.rip(0); drag = null; setTimeout(goHome, 260); }
+function ctaGo() { if (offer === 'disc') { leaveQuiet(); connect(); } else flow('dep'); }
+function cta2Go() { if (offer === 'disc' && phone.classList.contains('over')) leaveQuiet(); else push(OFFERS[offer].list); }
+/* after an opened envelope is closed: over the list the card is already in sight, on the home screen the banner says where it went */
+function afterLeave(saved, over) { if (saved && !over) savedShow(); }
+scr.lock2.querySelector('.push').addEventListener('click', () => launch(() => under('d2')));
+for (const el of Object.values(scr)) el.addEventListener('transitionend', e => { if (e.target === el && !el.classList.contains('in')) el.classList.remove('zoom', 'xf', 'lock-off'); });
+/* sheet */
+const ovl = document.createElement('div'); ovl.className = 'ovl'; ovl.inert = true;
+ovl.innerHTML = `<i class="dim2"></i><div class="sh" role="dialog" aria-modal="true" aria-label="Как это работает"><img alt=""><button class="s-hot sx" type="button" aria-label="Закрыть"></button><button class="s-hot sgo" type="button" style="left:24px;top:702px;width:327px;height:56px;border-radius:16px"></button></div>`;
+stackEl.append(ovl);
+const shImg = ovl.querySelector('img'), sx = ovl.querySelector('.sx'), sgo = ovl.querySelector('.sgo');
+function sheetOpen(id) {
+  const S = SHEETS[id]; sheetId = id; shImg.src = S.src; shImg.alt = S.alt; sgo.setAttribute('aria-label', S.go);
+  sx.style.cssText = `left:${S.x[0]}px;top:${S.x[1]}px;width:${S.x[2]}px;height:${S.x[3]}px;border-radius:20px`;
+  ovl.classList.add('on'); ovl.inert = false; sfx?.rip(0);
+}
+function sheetClose() { ovl.classList.remove('on'); ovl.inert = true; sheetId = null; }
+ovl.querySelector('.dim2').addEventListener('click', sheetClose); sx.addEventListener('click', sheetClose);
+sgo.addEventListener('click', () => {
+  const id = sheetId; sheetClose();
+  if (FLOW[id]) setTimeout(() => flow(id), 120); else if (id === 'disc') connect(); else if (id === 'cash') setTimeout(noteShow, 300);
+});
+for (const id of Object.keys(SHEETS)) new Image().src = SHEETS[id].src;
+/* success banner and the hop in time */
+const toast = document.createElement('img'); toast.className = 'toast'; toast.src = 's/toast.webp'; toast.alt = 'Скидка подключена. Следующий платёж по кредиту будет на 8 540 ₸ меньше';
+stackEl.append(toast); toast.addEventListener('click', () => toastHide());
+const hint = document.createElement('button'); hint.className = 'hint'; hint.type = 'button'; hint.innerHTML = '<small>прототип</small>Через месяц прошёл платёж →'; stackEl.append(hint);
+hint.addEventListener('click', () => { hintHide(); showLock('lock2'); });
+/* a step the prototype does not show (e.g. «Подключить» on the cash card) */
+const pnote = document.createElement('div'); pnote.className = 'hint pnote'; pnote.setAttribute('role', 'status'); pnote.innerHTML = '<small>прототип</small>Этот шаг здесь не показан'; stackEl.append(pnote); let pnoteT = 0;
+function noteShow() { clearTimeout(pnoteT); pnote.classList.add('on'); pnoteT = setTimeout(noteHide, 2200); }
+function noteHide() { clearTimeout(pnoteT); pnote.classList.remove('on'); }
+function toastShow() { clearTimeout(toastT); toast.classList.add('on'); toastT = setTimeout(toastHide, 3200); }
+function toastHide() { clearTimeout(toastT); if (!toast.classList.contains('on')) return; toast.classList.remove('on'); clearTimeout(hintT); hintT = setTimeout(() => { if (stack.at(-1) === scr.d1) hint.classList.add('on'); }, 500); }
+function hintHide() { clearTimeout(hintT); hint.classList.remove('on'); }
+/* after an opened envelope is closed: «Предложение сохранено» with «Открыть» to «Мои предложения» */
+const saved = document.createElement('div'); saved.className = 'toast saved'; saved.setAttribute('role', 'status');
+saved.innerHTML = '<img src="s/toast_saved.webp" alt="Предложение сохранено. Оно в разделе «Мои предложения», действует до 30 ноября"><button class="s-hot sv-go" type="button" style="left:64px;top:76px;width:136px;height:44px;border-radius:12px" aria-label="Открыть «Мои предложения»"></button>';
+stackEl.append(saved); let savedT = 0;
+function savedShow() { clearTimeout(savedT); saved.classList.add('on'); savedT = setTimeout(savedHide, 4000); }
+function savedHide() { clearTimeout(savedT); saved.classList.remove('on'); }
+saved.addEventListener('click', e => { savedHide(); if (e.target.closest('.sv-go') && state === 'home' && !stack.length) push(OFFERS[offer].list); });
+new Image().src = 's/toast_saved.webp';
+/* navigation */
+function setScroll(el) { const sc = el.querySelector('.s-scroll'); if (sc) sc.scrollTop = LIST[el.dataset.id]?.top || 0; }
+function clearUnder() { requestAnimationFrame(() => requestAnimationFrame(() => Object.values(scr).forEach(s => s.classList.remove('snap')))); }
+function push(id) {
+  const el = scr[id], top = stack.at(-1); if (!el || top === el) return;
+  savedHide();
+  if (top) { top.classList.add('under'); top.inert = true; }
+  el.classList.add('snap'); el.classList.remove('under', 'zoom', 'xf'); setScroll(el); el.offsetWidth;
+  el.classList.remove('snap'); el.inert = false; el.classList.add('in'); stack.push(el); sfx?.rip(0);
+  if (state !== 'home') setTimeout(() => { if (stack.length) { reset(); goHome(); } }, 450);   // under the pushed screen the envelope scene is already gone
+}
+function back() {
+  if (sheetId) return sheetClose();
+  const el = stack.pop(); if (!el) return;
+  toastHide(); hintHide(); el.classList.remove('in'); el.inert = true;
+  const top = stack.at(-1); if (top) { top.classList.remove('under'); top.inert = false; }
+}
+function drop(list) { for (const s of list) { s.classList.add('snap'); s.classList.remove('in', 'under', 'zoom', 'xf'); s.inert = true; } }
+/* «Депозит открыт»: the list under the stand-in becomes the one with «Подключено», the stand-in slides away */
+function depositDone() {
+  const top = stack.at(-1), under = stack.at(-2);
+  if (flowId !== 'dep' || (under && under.dataset.id[0] === 'd')) return back();
+  drop(stack.slice(0, -1).filter(s => s !== scr.l2));
+  const l2 = scr.l2; l2.classList.add('snap', 'in', 'under'); l2.classList.remove('zoom', 'xf'); setScroll(l2); l2.offsetWidth; l2.classList.remove('snap');
+  stack = [l2, top]; back(); clearUnder();
+}
+/* a lock screen fades in over whatever is there; a tap on the push opens the app on the given list */
+function showLock(id) {
+  sheetClose(); toastHide(); hintHide(); const el = scr[id];
+  el.classList.add('snap'); el.offsetWidth; el.classList.remove('snap'); el.classList.add('in'); el.inert = false;
+  setTimeout(() => { drop(stack); stack = [el]; clearUnder(); if (state !== 'home') { reset(); goHome(); } }, 340);
+}
+function openApp(id) {
+  const el = scr[id], from = stack.slice();
+  el.classList.add('snap', 'zoom'); el.classList.remove('under', 'xf'); setScroll(el); el.offsetWidth;
+  el.classList.remove('snap'); el.classList.add('in'); el.inert = false; stack = [el];
+  setTimeout(() => { drop(from.filter(s => s !== el)); clearUnder(); }, 440);
+}
+/* «Подключить скидку»: the sheet goes down, the list cross-fades to the one with «Подключено», the banner drops in */
+function connect() {
+  const from = stack.slice(), el = scr.d1;
+  setTimeout(() => {
+    el.classList.add('snap', 'xf'); el.classList.remove('under', 'zoom'); setScroll(el); el.offsetWidth;
+    el.classList.remove('snap'); el.classList.add('in'); el.inert = false; stack = [el];
+    setTimeout(() => { drop(from.filter(s => s !== el)); clearUnder(); }, 360);
+    setTimeout(toastShow, 220);
+  }, 260);
+}
+/* scenarios */
+function resetAll() { depOpened = false; OFFERS.dep.list = 'l1'; sheetClose(); toastHide(); hintHide(); savedHide(); noteHide(); drop(Object.values(scr)); stack = []; clearUnder(); if (state !== 'home') { reset(); goHome(); } }
+const scSeg = $('#scSeg');
+function scenario(v) {
+  for (const b of scSeg.children) { const on = b.dataset.sc === v; b.setAttribute('aria-checked', on); b.tabIndex = on ? 0 : -1; }
+  resetAll(); if (v === 'push') showLock('lock1');
+}
+scSeg.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; scenario(b.dataset.sc); try { history.replaceState(null, '', b.dataset.sc === 'push' ? '#push' : location.pathname); } catch (_) {} });
+/* a link with #push opens the push scenario right away */
+if (location.hash === '#push') scenario('push');
+for (const s of Object.values(LIST)) new Image().src = s.src;
+
+function leave() {
+  if (state === 'home' || phone.classList.contains('leaving')) return;
+  const saved = phone.classList.contains('done');
+  phone.classList.add('leaving'); sfx?.rip(0); drag = null;
+  setTimeout(() => { const o = phone.classList.contains('over'); goHome(); afterLeave(saved, o); }, 260);
+}
+for (const h of phone.querySelectorAll('.hot')) h.addEventListener('click', () => h.dataset.go ? (state === 'home' && push(h.dataset.go === 'l1' ? OFFERS.dep.list : h.dataset.go)) : enter(h));
+/* banner strip: drag or flick it, it settles on the nearest banner and loops round; a tap on a banner opens that business's envelope */
+const bnr = $('#bnr'), bItems = [...bnr.children], BW = 298, bPos = new Spring(0, .42, 0);
+let bd = null;
+function bLayout() {
+  const n = bItems.length;
+  bItems.forEach((b, i) => { let d = ((i - bPos.x) % n + n) % n; if (d >= n / 2) d -= n; b.style.transform = `translate3d(${(d * BW).toFixed(2)}px,0,0)`; });
+}
+bnr.addEventListener('pointerdown', e => {
+  if (state !== 'home' || e.button || bd) return;
+  bnr.setPointerCapture(e.pointerId); bnr.classList.add('held');
+  bd = { id: e.pointerId, x0: e.clientX, p0: bPos.x, moved: false, el: e.target.closest('button'), lx: e.clientX, lt: performance.now(), v: 0 };
+});
+bnr.addEventListener('pointermove', e => {
+  if (!bd || e.pointerId !== bd.id) return;
+  const dx = (e.clientX - bd.x0) / k; if (Math.abs(dx) > 6) bd.moved = true;
+  const now = performance.now(), dt = Math.max(1, now - bd.lt) / 1000, v = -(e.clientX - bd.lx) / k / BW / dt;
+  bd.v = bd.v * .6 + v * .4; bd.lx = e.clientX; bd.lt = now;
+  if (bd.moved) { bPos.x = bPos.to = bd.p0 - dx / BW; bPos.v = 0; }
+});
+for (const type of ['pointerup', 'pointercancel']) bnr.addEventListener(type, e => {
+  if (!bd || e.pointerId !== bd.id) return;
+  const b = bd; bd = null; bnr.classList.remove('held');
+  if (!b.moved) { if (type === 'pointerup' && b.el) { bPos.to = Math.round(bPos.x); enter(b.el); } return; }
+  const fresh = performance.now() - b.lt < 90 ? b.v : 0, base = Math.round(b.p0);
+  bPos.v = fresh; bPos.to = clamp(Math.round(bPos.x + fresh * .18), base - 1, base + 1);
+});
+for (const b of bItems) b.addEventListener('click', e => { if (e.detail === 0) enter(b); });   // keyboard: Enter or Space on a banner
+bnr.addEventListener('focusin', e => { const i = bItems.indexOf(e.target); if (i >= 0) { const n = bItems.length; bPos.to = Math.round(bPos.x + ((i - bPos.x) % n + n * 1.5) % n - n / 2); } });
+/* frame */
+function frame(now) {
+  const dt = Math.min(.05, (now - last) / 1000); last = now; t += dt;
+  const n = Math.max(1, Math.ceil(dt * 240)), h = dt / n;
+  for (let i = 0; i < n; i++) { for (const s of springs) s.step(h); bPos.step(h); }
+  tear.p.x = clamp(tear.p.x, 0, 1);
+  const E = ENTRIES[entry], eu = t - enterAt, live = eu >= 0 && eu < E.dur;
+  if (state === 'enter' && (!live || eu > E.land + .22)) { state = 'idle'; nudgeAt = t + 2.5; }
+  if (state === 'idle') {
+    sfx?.rip((drag || tear.p.to === 1) && tear.p.v > 0 ? Math.min(1, tear.p.v * .9) : 0);
+    if (!drag && !reduce && tear.p.to < .002 && t > nudgeAt) { envRz.v += (Math.random() < .5 ? -1 : 1) * 34; nudgeAt = t + rand(4, 7); }   // left alone it wiggles
+    if (tear.p.to === 1 && tear.p.x > .992) open();
+  }
+  if (fly) { fly.vy += 780 * dt; fly.x += fly.vx * dt; fly.y += fly.vy * dt; fly.r += fly.vr * dt; fly.o = clamp(1 - (t - openedAt - .22) / .35, 0, 1); peel.style.opacity = fly.o; if (fly.o <= 0) fly = null; }
+  layout(); bLayout();
+  while (steps.length && t - openedAt >= steps[0][0]) steps.shift()[1]();
+  const a = flapA.x, inner = a > 90, ftr = `perspective(1050px) rotateX(${a.toFixed(2)}deg)`, fbr = `brightness(${(1 - .22 * Math.sin(clamp(a, 0, 180) * Math.PI / 180)).toFixed(3)})`;
+  if (flapB.hidden === inner) { flapB.hidden = !inner; flapF.hidden = inner; }
+  (inner ? flapB : flapF).style.transform = ftr; (inner ? flapB : flapF).style.filter = fbr;
+  if (fall && fall.y < 700) { fall.v += 2600 * dt; fall.y += fall.v * dt; if (fall.y >= 700) envB.style.visibility = envF.style.visibility = 'hidden'; }
+  const P = live ? E.pose(eu) : { x: 0, y: 0, s: 1, rx: 0, ry: 0, rz: 0 }, fade = live ? 1 - clamp((eu - E.dur + .3) / .3, 0, 1) ** 2 : 0, q = v => v * fade;
+  const tilt = live ? ` perspective(900px) rotateX(${q(P.rx).toFixed(2)}deg) rotateY(${q(P.ry).toFixed(2)}deg)` : '';   // flat at rest, so the paper stays crisp
+  const etr = `translate3d(${q(P.x).toFixed(2)}px,${((fall ? fall.y : 0) + q(P.y)).toFixed(2)}px,0)${tilt} scale(${(1 + q(P.s - 1)).toFixed(4)}) rotate(${(envRz.x + q(P.rz)).toFixed(2)}deg)`; envB.style.transform = envF.style.transform = etr;
+  envB.style.opacity = envF.style.opacity = (P.o ?? 1).toFixed(3);
+  card.style.visibility = live ? 'hidden' : '';
+  if (!phone.classList.contains('leaving')) sheet.style.transform = `translateY(${(live ? sheetPose(eu) * fade : sd ? sd.dy : sheetBack.x).toFixed(2)}px)`;
+  /* a glint runs across the paper once as it lands */
+  const gl = live ? clamp((eu - E.land + .05) / .65, 0, 1) : 1;
+  const lean = state === 'idle' ? 0 : clamp(-cardY.v * .012, -16, 16);   // through the air it leans with its speed
+  /* sheen: on the envelope it follows the wiggle and drifts slowly; on the coupon it sweeps across once as the coupon lands, then follows the tilt */
+  const sway = reduce ? 0 : Math.sin(t * .55) * .16, es = clamp(.5 - envRz.x * .05 - sway - (tear.p.x - .5) * .12, -.1, 1.1), cs = clamp(.5 + (1 - shine.x) * .6 - cardRy.x / 9 * .3 + cardRx.x / 7 * .08 - (state === 'done' ? sway * .6 : 0), -.1, 1.1);
+  if (gl < 1) { const w = 1 - (1 - gl) ** 2; envSheen.style.setProperty('--sx', ((1.15 - 1.3 * w) * 100).toFixed(2) + '%'); envSheen.style.setProperty('--sa', (.06 + .1 * Math.sin(gl * Math.PI)).toFixed(3)); envSheen.style.opacity = gl > 0 ? 1 : 0; }
+  else { envSheen.style.setProperty('--sx', (es * 100).toFixed(2) + '%'); envSheen.style.removeProperty('--sa'); envSheen.style.opacity = state === 'idle' ? 1 : 0; }
+  cardSheen.style.setProperty('--sx', (cs * 100).toFixed(2) + '%'); cardSheen.style.opacity = clamp(shine.x * 3, 0, 1).toFixed(3);
+  card.style.transform = `translate3d(0,${(cardY.x - CARD_OUT.y).toFixed(2)}px,0) perspective(900px) rotateX(${(cardRx.x + lean).toFixed(2)}deg) rotateY(${cardRy.x.toFixed(2)}deg) scale(${cardS.x.toFixed(4)})`;
+  const g = clamp(glow.x, 0, 1); raysEl.style.opacity = g.toFixed(3);
+  if (g > .002) {
+    if (!reduce) spin += dt;
+    const calm = .74 + .26 * Math.exp(-spin / 1.4);   // a burst at first, then it settles so the coupon keeps the attention
+    bloomEl.style.opacity = calm.toFixed(3);
+    for (const f of fshafts) {
+      const ang = f.a + f.dir * spin * f.sp + (reduce ? 0 : Math.sin(spin * f.w1 + f.p1) * f.sway), len = (reduce ? .85 : .72 + .28 * Math.sin(spin * f.w2 + f.p2)) * (.6 + .4 * g), op = f.o * calm * (reduce ? .8 : .62 + .38 * Math.sin(spin * f.w3 + f.p3));
+      f.el.style.transform = `rotate(${ang.toFixed(2)}deg) scale(${len.toFixed(4)})`; f.el.style.opacity = op.toFixed(3);
+    }
+  }
+  if (bits.length || fx._dirty) { drawBits(dt); fx._dirty = bits.length > 0; }
+  requestAnimationFrame(frame);
+}
+const VOLUME = .8, note = i => 440 * 2 ** ((72 + 12 * (i / 5 | 0) + [0, 2, 4, 7, 9][i % 5] - 69) / 12);
+function voices(ctx) {
+  const sr = ctx.sampleRate, now = () => ctx.currentTime;
+  const master = ctx.createGain(), limit = ctx.createDynamicsCompressor(), room = ctx.createConvolver(), wet = ctx.createGain();
+  limit.threshold.value = -9; limit.ratio.value = 8; master.gain.value = VOLUME; wet.gain.value = .3;
+  master.connect(limit).connect(ctx.destination); room.connect(wet).connect(master);
+  const sheet = (ch, sec, fill) => { const b = ctx.createBuffer(ch, sec * sr | 0, sr); for (let c = 0; c < ch; c++) fill(b.getChannelData(c)); return b; };
+  const hiss = sheet(1, 2, d => { for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; });
+  const foil = sheet(1, 2, d => { for (let n = 0; n < 900; n++) { const s = Math.random() * (d.length - 400) | 0, a = Math.random() ** 3 * (Math.random() < .5 ? -1 : 1), len = 30 + Math.random() * 260 | 0; for (let i = 0; i < len; i++) d[s + i] += a * (Math.random() * 2 - 1) * Math.exp(-i / len * 5); } });
+  room.buffer = sheet(2, .8, d => { let soft = 0; for (let i = 0; i < d.length; i++) { const k = i / d.length; soft += (Math.random() * 2 - 1 - soft) * (.5 - .42 * k); d[i] = soft * (1 - k) ** 3; } });
+  const env = (pm, at, peak, attack, dur) => { pm.setValueAtTime(.0001, at); pm.exponentialRampToValueAtTime(peak, at + attack); pm.exponentialRampToValueAtTime(.0001, at + dur); };
+  const out = (node, send) => { node.connect(master); if (send) { const s = ctx.createGain(); s.gain.value = send; node.connect(s).connect(room); } };
+  function air({ at = now(), buffer = hiss, type = 'bandpass', from, to, Q = 1, gain, attack = .004, dur, send = 0, pan = [0, 0] }) {
+    const s = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain(), p = ctx.createStereoPanner();
+    s.buffer = buffer; s.loop = true; f.type = type; f.Q.value = Q;
+    f.frequency.setValueAtTime(from, at); f.frequency.exponentialRampToValueAtTime(to, at + dur);
+    env(g.gain, at, gain, attack, dur);
+    if (pan.length > 2) p.pan.setValueCurveAtTime(pan, at, dur); else { p.pan.setValueAtTime(pan[0], at); p.pan.linearRampToValueAtTime(pan[1], at + dur); }
+    s.connect(f).connect(g).connect(p); out(p, send); s.start(at, Math.random() * 1.8); s.stop(at + dur + .02);
+  }
+  function chime(freq, { at = now(), gain = .1, dur = .5, send = .5, pan = 0 } = {}) {
+    const g = ctx.createGain(), p = ctx.createStereoPanner(); g.gain.value = gain; p.pan.value = pan; g.connect(p); out(p, send);
+    for (const [ratio, level, life] of [[1, 1, 1], [3.9, .18, .22], [9.2, .05, .08]]) { const o = ctx.createOscillator(), a = ctx.createGain(), d = Math.max(.03, dur * life); o.frequency.value = freq * ratio; env(a.gain, at, level, .002, d); o.connect(a).connect(g); o.start(at); o.stop(at + d + .02); }
+  }
+  function coo(freq, shape, { at = now(), gain = .06, attack = .008, wobble = 0, send = .25, pan = 0, wave = 'triangle' } = {}) {
+    const o = ctx.createOscillator(), g = ctx.createGain(), p = ctx.createStereoPanner(), dur = shape.at(-1)[0] + .05;
+    o.type = wave; p.pan.value = pan;
+    for (const [s, m] of shape) if (s) o.frequency.exponentialRampToValueAtTime(freq * m, at + s); else o.frequency.setValueAtTime(freq * m, at);
+    env(g.gain, at, gain, attack, dur);
+    if (wobble) { const l = ctx.createOscillator(), d = ctx.createGain(); l.frequency.value = 24; d.gain.value = freq * wobble; l.connect(d).connect(o.frequency); l.start(at); l.stop(at + dur + .02); }
+    o.connect(g).connect(p); out(p, send); o.start(at); o.stop(at + dur + .02);
+  }
+  const rb = ctx.createBufferSource(), rs = ctx.createBiquadFilter(), rt = ctx.createBiquadFilter(), rg = ctx.createGain();
+  rb.buffer = foil; rb.loop = true; rs.type = 'bandpass'; rs.Q.value = .6; rt.type = 'lowpass'; rt.frequency.value = 6000; rg.gain.value = 0;
+  rb.connect(rs).connect(rt).connect(rg); out(rg, .12); rb.start();
+  let level = 0;
+  return {
+    ctx,
+    mute(off) { master.gain.setTargetAtTime(off ? 0 : VOLUME, now(), .015); },
+    rip(v) { v = clamp(v, 0, 1); if (Math.abs(v - level) < .01 && (v || !level)) return; const up = v > level; level = v; rg.gain.setTargetAtTime(v ** .8 * .15, now(), up ? .008 : .05); rs.frequency.setTargetAtTime(1800 + 2000 * v, now(), .02); rb.playbackRate.setTargetAtTime(.7 + .8 * v, now(), .02); },
+    grab() { air({ buffer: foil, from: 3000, to: 2200, Q: .7, gain: .3, attack: .003, dur: .09 }); },
+    eep() { coo(1250, [[0, .82], [.05, 1.25], [.13, 1.02]], { gain: .05, wobble: .04 }); },
+    phew() { coo(900, [[0, 1.1], [.24, .6]], { gain: .05, send: .45 }); air({ from: 1500, to: 700, Q: .6, gain: .03, attack: .02, dur: .26 }); },
+    boing() { coo(340, [[0, .8], [.05, 1.6], [.12, .85], [.2, 1.25], [.3, 1]], { gain: .12, send: .2 }); },
+    pop(flies) {
+      const at = now();
+      air({ at, from: 5000, to: 1800, Q: .9, gain: .14, attack: .002, dur: .1 });
+      coo(300, [[0, .8], [.05, 3.4]], { at, gain: .3, send: .15 });
+      if (!flies) return;
+      air({ at: at + .01, from: 500, to: 3200, Q: .8, gain: .09, attack: .2, dur: .7, send: .6 });
+      coo(540, [[0, 1], [.6, 3]], { at: at + .02, gain: .03, attack: .22, wobble: .012, send: .6 });
+      for (let i = 0; i < 3; i++) chime(note(8 + Math.random() * 5 | 0), { at: at + .12 + Math.random() * .5, gain: .018, dur: .35, send: .9, pan: rand(-.7, .7) });
+    },
+    swirl(len) { air({ from: 700, to: 1800, Q: .9, gain: .12, attack: len * .4, dur: len, send: .4, pan: Float32Array.from({ length: 64 }, (_, i) => { const u = i / 63; return Math.cos((1 - (1 - u) ** 2) * Math.PI * 2.5) * (1 - u) * .8; }) }); },
+    land(lastOne, slot) { air({ from: 2600, to: 1300, Q: .6, gain: .07, attack: .002, dur: .05 }); chime(note(5 + slot), { at: now() + .03, gain: lastOne ? .06 : .025, dur: .4, send: .6, pan: (slot - 1.5) * .2 }); },
+    lift(slot) { air({ type: 'lowpass', from: 760, to: 480, Q: .3, gain: .045, attack: .1, dur: .22, pan: [(slot - 1.5) * .2, (slot - 1.5) * .2] }); },
+    tick() { coo(880, [[0, .9], [.05, 1.12]], { gain: .04, send: 0 }); },
+    /* the envelope arrives: a soft rush of air while it moves, a dry paper tap and a low thud as it lands, then one quiet note */
+    appear(land = .45, kind = 'leaf') {
+      const at = now();
+      if (kind === 'leaf') air({ at, from: 500, to: 1500, Q: .6, gain: .05, attack: land * .8, dur: land + .12, send: .35, pan: Float32Array.from({ length: 32 }, (_, i) => Math.sin(i / 31 * 9.4 * land) * .5 * (1 - i / 31)) });
+      else air({ at, from: 700, to: 2200, Q: .8, gain: .045, attack: land * .7, dur: land + .1, send: .35 });
+      air({ at: at + land, buffer: foil, from: 2600, to: 1900, Q: .7, gain: .11, attack: .003, dur: .08 });
+      air({ at: at + land, type: 'lowpass', from: 380, to: 240, Q: .4, gain: .07, attack: .004, dur: .14 });
+      coo(note(5), [[0, .92], [.06, 1.02]], { at: at + land + .05, gain: .03, send: .4 });
+    },
+    arrive() { const at = now(); air({ at, from: 900, to: 2600, gain: .06, attack: .3, dur: .75, send: .4, pan: [.7, 0] }); air({ at: at + .72, buffer: foil, from: 3000, to: 2200, Q: .7, gain: .16, attack: .003, dur: .09 }); coo(note(3), [[0, .9], [.05, 1.03]], { at: at + .78, gain: .05 }); coo(note(5), [[0, .9], [.06, 1.03]], { at: at + .87, gain: .05 }); },
+  };
+}
+let sfx, muted = false;
+function wake() {
+  if (sfx) { if (sfx.ctx.state === 'suspended') sfx.ctx.resume(); return; }
+  try { const v = voices(new (window.AudioContext || window.webkitAudioContext)()); sfx = Object.fromEntries(Object.entries(v).map(([key, f]) => [key, typeof f === 'function' ? (...a) => { try { return f(...a); } catch {} } : f])); sfx.mute(muted); sfx.ctx.resume(); } catch { sfx = undefined; }
+}
+for (const type of ['pointerdown', 'pointerup', 'click', 'keydown']) addEventListener(type, wake, true);
+document.addEventListener('visibilitychange', () => { if (document.hidden) sfx?.rip(0); });
+addEventListener('resize', fit);
+fit(); goHome(); requestAnimationFrame(frame);
+</script>
+
+</body></html>
