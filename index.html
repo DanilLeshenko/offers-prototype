@@ -214,6 +214,9 @@ html.app{padding:0!important}
 html.app body{padding:0;gap:0}
 html.app .tools{display:none}
 html.app .phone{border-radius:0}
+/* New Year (?ny): snow in the scene, far flakes behind the envelope and near ones in front of it, both under the sheet */
+.snow{left:0;top:0;width:375px;height:812px;pointer-events:none;z-index:3;display:none}.snowF{z-index:6}
+html.ny .snow{display:block}.phone.home .snow{visibility:hidden}.phone.leaving .snow{opacity:0;transition:opacity .22s ease}
 </style>
 <div class="tools">
   <div class="seg" id="scSeg" role="radiogroup" aria-label="Сценарий">
@@ -233,6 +236,7 @@ html.app .phone{border-radius:0}
                               <button class="hot" type="button" data-go="l1" style="left:16px;top:462px;width:72px;height:76px" aria-label="Для вас: Мои предложения"></button>
       <div class="dim"></div>
       <div class="rays" id="rays" aria-hidden="true"><i class="bloom"></i></div>
+      <canvas class="snow" id="snowB" aria-hidden="true"></canvas>
       <header class="head" id="head">
         <h1 id="title">Откройте конверт<br>с подарком для вас</h1>
       </header>
@@ -253,6 +257,7 @@ html.app .phone{border-radius:0}
         <svg class="srays" id="srays" viewBox="-70 -190 455 401" aria-hidden="true"></svg>
         <div class="peel" id="peel"><svg class="fold" id="fold" viewBox="0 0 315 211" aria-hidden="true" hidden></svg></div>
       </div>
+      <canvas class="snow snowF" id="snowF" aria-hidden="true"></canvas>
       <div class="slot">
         <div class="slider" id="slider"><span class="label" id="label">Открыть</span>
           <div class="knob" id="knob"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="#2aa65c" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9.5 6l6 6-6 6"/></svg></div>
@@ -890,6 +895,45 @@ for (const type of ['pointerdown', 'pointerup', 'click', 'keydown']) addEventLis
 document.addEventListener('visibilitychange', () => { if (document.hidden) sfx?.rip(0); });
 if (navigator.standalone || matchMedia('(display-mode: standalone)').matches) document.documentElement.classList.add('app');
 addEventListener('resize', fit);
+/* New Year (?ny): the green envelope stays as it is. Snow falls through the scene, and when it opens the confetti is paper fir trees, snowflakes and gold stars */
+const NY = new URLSearchParams(location.search).has('ny');
+if (NY) {
+  document.documentElement.classList.add('ny');
+  PAPER = ['#1f8a4e', '#ffffff', '#ffd975', '#6fdc9b', '#e8f6ff', '#ffe08c'];
+  const flake = [0, 60, 120].map(d => { const a = d * Math.PI / 180, c = Math.cos(a), s = Math.sin(a), L = 4.6, W = .7, p = [[-L, -W], [L, -W], [L, W], [-L, W]].map(([x, y]) => [x * c - y * s, x * s + y * c]); return 'M' + p.map(q => q.map(v => v.toFixed(2)).join(' ')).join('L') + 'Z'; }).join('');
+  const star = Array.from({ length: 10 }, (_, i) => { const a = -Math.PI / 2 + i * Math.PI / 5, r = i % 2 ? 1.9 : 4.4; return (i ? 'L' : 'M') + (r * Math.cos(a)).toFixed(2) + ' ' + (r * Math.sin(a)).toFixed(2); }).join('') + 'Z';
+  BIT[0] = new Path2D('M0-5.6L3.4-1.2H1.7L4.6 2.9H1V5.6H-1V2.9H-4.6L-1.7-1.2H-3.4Z'); BIT[1] = new Path2D(flake); BIT[2] = new Path2D(star);
+  const plainBurst = burst;   // fir trees a little bigger than the rest, so they read as trees
+  burst = () => { const n = bits.length; plainBurst(); for (const b of bits.slice(n)) b.sc *= b.kind === 0 ? 1.7 : b.kind === 2 ? 1.15 : 1; };
+  const cvB = $('#snowB'), cvF = $('#snowF'), cB = cvB.getContext('2d'), cF = cvF.getContext('2d');
+  let SD = 1;
+  const sizeSnow = () => { SD = k * Math.min(2, devicePixelRatio || 1); for (const c of [cvB, cvF]) { c.width = Math.round(375 * SD); c.height = Math.round(812 * SD); } };
+  addEventListener('resize', () => requestAnimationFrame(sizeSnow));
+  const flakeAt = far => ({ x: rand(-10, 385), y: rand(-20, 820), r: far ? rand(.9, 2.1) : rand(1.9, 3.4), v: far ? rand(16, 32) : rand(36, 64), sw: rand(5, 16), ph: rand(0, 6.28), w: rand(.4, 1.1), a: far ? rand(.3, .65) : rand(.6, .95), soft: false });
+  const farF = Array.from({ length: 90 }, () => flakeAt(true)), nearF = Array.from({ length: 30 }, () => flakeAt(false));
+  for (const f of nearF.slice(0, 5)) Object.assign(f, { soft: true, r: rand(4.5, 7), a: rand(.16, .28), v: rand(70, 95) });   // a few big out-of-focus flakes close to the camera
+  let st = performance.now(), gust = 0, wasOpen = false;
+  const snowFrame = now => {
+    const dt = Math.min(.05, (now - st) / 1000); st = now;
+    if (cvB.width !== Math.round(375 * k * Math.min(2, devicePixelRatio || 1))) sizeSnow();
+    if (!phone.classList.contains('home')) {
+      const opened = phone.classList.contains('opened'); if (opened && !wasOpen) gust = 1; wasOpen = opened; gust = Math.max(0, gust - dt * .7);
+      for (const [ctx, arr] of [[cB, farF], [cF, nearF]]) {
+        ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, ctx.canvas.width, ctx.canvas.height); ctx.setTransform(SD, 0, 0, SD, 0, 0);
+        for (const f of arr) {
+          if (!reduce) { f.y += f.v * (1 + gust * 1.4) * dt; f.ph += f.w * dt; f.x += (f.x - 187.5) / 187.5 * gust * 60 * dt; }
+          if (f.y > 824 || f.x < -30 || f.x > 405) { f.y = rand(-14, -4); f.x = rand(-10, 385); }
+          const x = f.x + Math.sin(f.ph) * f.sw;
+          if (f.soft) { const g = ctx.createRadialGradient(x, f.y, 0, x, f.y, f.r); g.addColorStop(0, `rgb(255 255 255/${f.a})`); g.addColorStop(1, 'rgb(255 255 255/0)'); ctx.fillStyle = g; }
+          else ctx.fillStyle = `rgb(255 255 255/${f.a})`;
+          ctx.beginPath(); ctx.arc(x, f.y, f.r, 0, 6.2832); ctx.fill();
+        }
+      }
+    }
+    requestAnimationFrame(snowFrame);
+  };
+  sizeSnow(); requestAnimationFrame(snowFrame);
+}
 fit(); goHome(); requestAnimationFrame(frame);
 </script>
 
