@@ -30,7 +30,6 @@ html = html.replace("$('#' + id).src = th.dir + n + '.webp'", "$('#' + id).src =
 html = html.replace("new Image().src = th.dir + n + '.webp'", "new Image().src = A(th.dir + n + '.webp')")
 html = html.replace("`url(${th.dir}tape.webp)`", "`url(${A(th.dir + 'tape.webp')})`")
 html = html.replace("`url(${th.dir}back.webp)`", "`url(${A(th.dir + 'back.webp')})`")
-html = html.replace("cardImg.src = th.dir + 'coupon.webp'", "cardImg.src = A(th.dir + 'coupon.webp')")
 
 # the lookup table goes in front of the first script
 i = html.index('<script')
